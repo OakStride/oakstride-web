@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bygg en AI-agent först | OakStride</title>
+<meta name="description" content="Jag räknar med att styrelser snart frågar sin CIO vem som svarar för det en AI-agent gör. Den CIO som har ägnat några veckor åt att bygga en liten agent, i en process som IT äger, kommer att ha ett bättre svar.">
+<meta name="author" content="Fredrik Åsberg">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="canonical" href="https://oakstride.se/insikter-bygg-en-ai-agent-forst">
+<link rel="alternate" hreflang="en" href="https://oakstride.se/insights-build-one-ai-agent-first">
+<link rel="alternate" hreflang="sv" href="https://oakstride.se/insikter-bygg-en-ai-agent-forst">
+<link rel="alternate" hreflang="x-default" href="https://oakstride.se/insights-build-one-ai-agent-first">
+<meta property="og:site_name" content="OakStride">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://oakstride.se/insikter-bygg-en-ai-agent-forst">
+<meta property="og:title" content="Bygg en liten AI-agent själv innan du skriver reglerna för dem">
+<meta property="og:description" content="Jag räknar med att styrelser snart frågar sin CIO vem som svarar för det en AI-agent gör. Den CIO som har ägnat några veckor åt att bygga en liten agent, i en process som IT äger, kommer att ha ett bättre svar.">
+<meta property="og:image" content="https://oakstride.se/images/og-insikter-bygg-en-ai-agent-forst.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta property="og:image:alt" content="Bygg en liten AI-agent själv innan du skriver reglerna för dem">
+<meta property="og:locale" content="sv_SE">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="article:published_time" content="2026-12-01">
+<meta property="article:author" content="Fredrik Åsberg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Bygg en liten AI-agent själv innan du skriver reglerna för dem">
+<meta name="twitter:description" content="Jag räknar med att styrelser snart frågar sin CIO vem som svarar för det en AI-agent gör. Den CIO som har ägnat några veckor åt att bygga en liten agent, i en process som IT äger, kommer att ha ett bättre svar.">
+<meta name="twitter:image" content="https://oakstride.se/images/og-insikter-bygg-en-ai-agent-forst.png">
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "Article", "headline": "Bygg en liten AI-agent själv innan du skriver reglerna för dem", "description": "Jag räknar med att styrelser snart frågar sin CIO vem som svarar för det en AI-agent gör. Den CIO som har ägnat några veckor åt att bygga en liten agent, i en process som IT äger, kommer att ha ett bättre svar.", "inLanguage": "sv", "datePublished": "2026-12-01", "dateModified": "2026-12-01", "author": {"@type": "Person", "name": "Fredrik Åsberg"}, "publisher": {"@type": "Organization", "name": "OakStride", "url": "https://oakstride.se/"}, "image": "https://oakstride.se/images/og-insikter-bygg-en-ai-agent-forst.png", "mainEntityOfPage": "https://oakstride.se/insikter-bygg-en-ai-agent-forst", "isPartOf": {"@type": "Blog", "url": "https://oakstride.se/insikter"}}
+</script>
+<style>
+  :root {
+    --ink: #21261f;
+    --pine: #1e3a2f;
+    --moss: #4a6b57;
+    --birch: #e9eeec;
+    --paper: #f5f7f6;
+    --acorn: #2f6486;
+    --line: #d8dcd2;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+  body {
+    font-family: 'IBM Plex Sans', sans-serif;
+    color: var(--ink);
+    background: var(--paper);
+    line-height: 1.6;
+    font-size: 17px;
+  }
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 0 24px; }
+
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(245,247,246,0.92);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav { display: flex; align-items: center; justify-content: space-between; padding-top: 18px; padding-bottom: 18px; }
+  .logo {
+    font-family: 'Bricolage Grotesque', sans-serif;
+    font-weight: 700; font-size: 1.25rem; letter-spacing: -0.02em;
+    color: var(--pine); text-decoration: none;
+  }
+  .logo span { color: var(--acorn); }
+  .logo small { display:block; font-family:'IBM Plex Mono',monospace; font-weight:400; font-size:0.62rem; letter-spacing:0.14em; text-transform:uppercase; color: var(--moss); }
+  nav.links { display: flex; gap: 28px; }
+  nav.links a { color: var(--ink); text-decoration: none; font-size: 0.95rem; font-weight: 500; white-space: nowrap; }
+  nav.links a:hover, nav.links a:focus-visible { color: var(--moss); }
+  a:focus-visible { outline: 2px solid var(--acorn); outline-offset: 3px; border-radius: 2px; }
+  footer { border-top: 1px solid var(--line); padding: 32px 0; font-size: 0.88rem; color: #5a6157; }
+  @media (max-width: 900px) { nav.links { gap: 18px; } }
+  /* Mobilmeny (hamburgare) — samma funktion som XLENT */
+  .nav-toggle{display:none;background:none;border:0;cursor:pointer;padding:10px;margin:-10px -8px;color:var(--ink,currentColor);line-height:0}
+  .nav-toggle span{display:block;width:24px;height:2px;background:currentColor;border-radius:2px;transition:transform .25s ease,opacity .2s ease}
+  .nav-toggle span + span{margin-top:5px}
+  .nav.open .nav-toggle span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+  .nav.open .nav-toggle span:nth-child(2){opacity:0}
+  .nav.open .nav-toggle span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+  @media (max-width:640px){
+    .nav{flex-wrap:wrap;align-items:center}
+    .nav-toggle{display:block;order:2}
+    nav.links{display:none;width:100%;order:3;flex-direction:column;gap:0;padding:6px 0 2px}
+    .nav.open nav.links{display:flex}
+    nav.links a{padding:12px 2px;font-size:1rem;border-top:1px solid rgba(0,0,0,.08)}
+  }
+  /* Tydliggör länkar som leder till andra OakStride-sidor */
+  .nav-div{display:inline-block;width:1px;height:18px;background:var(--line);align-self:center;margin:0 2px}
+  .nav-cross-label{display:none}
+  .nav-cross .arrow{display:inline-block}
+  @media (max-width:640px){
+    .nav-div{display:none}
+    .nav-cross-label{display:block;width:100%;padding:12px 2px 2px;font-family:'IBM Plex Mono',monospace;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--moss);border-top:1px solid rgba(0,0,0,.08)}
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    nav.links a .arrow { display: inline-block; transition: transform .2s ease; }
+    nav.links a:hover .arrow { transform: translateX(3px); }
+  }
+
+  /* --- Artikelkroppen: kallans egen CSS, scopad under .artikel --- */
+  .artikel{display:block}
+.artikel{--paper:#F6F7F4;--ink:#18211D;--oak:#244034;--oak-deep:#1C3429;--amber:#C98A1E;
+  --moss:#D9E3D8;--slate:#5B6862;--rule:#C9D2CB;--white:#FFFFFF;--hero-ink:#F2F5F1;--hero-soft:#BFD3C4;}
+.artikel{margin:0;background:var(--paper);color:var(--ink);font-family:'Newsreader',Georgia,'Times New Roman',serif;font-size:21px;line-height:1.62;font-optical-sizing:auto;overflow-wrap:break-word}
+.artikel .ui{font-family:'Schibsted Grotesk','Helvetica Neue',Arial,sans-serif}
+.artikel .draft{background:#FFF4DC;color:#6B4A0E;font-family:'Schibsted Grotesk',Arial,sans-serif;font-size:14px;text-align:center;padding:8px 16px;border-bottom:1px solid #EBD9AE}
+.artikel .hero{background:var(--oak);color:var(--hero-ink)}
+.artikel .hero-in{max-width:1180px;margin:0 auto;padding:64px 24px 48px;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:48px;align-items:center}
+.artikel .kicker{font-family:'Schibsted Grotesk',Arial,sans-serif;font-size:15px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--amber);margin:0 0 18px}
+.artikel h1{font-family:'Newsreader',Georgia,serif;font-weight:500;font-size:clamp(38px,5.6vw,70px);line-height:1.04;letter-spacing:-.025em;margin:0 0 26px;text-wrap:balance}
+.artikel .dek{font-size:23px;line-height:1.45;color:#DDE7DF;max-width:36ch;margin:0 0 28px;font-style:italic}
+.artikel .byline{font-family:'Schibsted Grotesk',Arial,sans-serif;font-size:15px;color:var(--hero-soft);margin:0}
+.artikel .byline strong{color:var(--white);font-weight:600}
+.artikel .hero figure{margin:0}
+.artikel .hero svg{display:block;width:100%;height:auto}
+.artikel .hero figcaption{font-family:'Schibsted Grotesk',Arial,sans-serif;font-size:14px;color:#A9C0B0;padding-top:10px;line-height:1.4}
+.artikel main{max-width:1180px;margin:0 auto;padding:64px 24px 32px;display:grid;grid-template-columns:1fr minmax(0,680px) 1fr;column-gap:40px}
+.artikel main>*{grid-column:2}
+.artikel main p{margin:0 0 1.1em;hyphens:auto}
+.artikel main>p:first-of-type::first-letter{font-size:3.4em;float:left;line-height:.82;padding:.06em .1em 0 0;color:var(--oak);font-weight:500}
+.artikel .thesis-line{font-weight:600;color:var(--oak)}
+.artikel figure.fig{grid-column:1/4;width:100%;max-width:960px;justify-self:center;margin:28px 0 52px}
+.artikel .fig .frame{background:var(--white);border-top:4px solid var(--oak);padding:26px 28px 22px;box-shadow:0 1px 0 var(--rule)}
+.artikel .fig .label{font-family:'Schibsted Grotesk',Arial,sans-serif;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--amber);margin:0 0 6px}
+.artikel .fig h3{font-family:'Schibsted Grotesk',Arial,sans-serif;font-size:22px;line-height:1.25;font-weight:700;margin:0 0 6px;color:var(--ink);letter-spacing:-.01em;text-wrap:balance}
+.artikel .fig .sub{font-family:'Schibsted Grotesk',Arial,sans-serif;font-size:16px;color:var(--slate);margin:0 0 20px;line-height:1.45;max-width:62ch}
+.artikel .fig svg{display:block;width:100%;height:auto}
+.artikel .fig figcaption{font-family:'Schibsted Grotesk',Arial,sans-serif;font-size:14px;color:var(--slate);margin-top:12px;line-height:1.5;padding:0 2px}
+.artikel .fig .n{display:none}
+.artikel footer{max-width:680px;margin:0 auto;padding:28px 24px 80px;font-family:'Schibsted Grotesk',Arial,sans-serif;font-size:15px;color:var(--slate);border-top:1px solid var(--rule)}
+.artikel footer p{margin:.5em 0}
+.artikel footer a{color:var(--oak)}
+@media (max-width:820px){
+  .artikel{font-size:19px}
+  .artikel .hero-in{grid-template-columns:1fr;padding:40px 16px 32px;gap:32px}
+  .artikel main{display:block;padding:40px 16px 24px}
+}
+@media (max-width:860px){
+  .artikel .fig .w{display:none}
+  .artikel .fig .n{display:block;max-width:520px}
+}
+@media (max-width:640px){
+  .artikel .fig .frame{padding:20px 16px 16px}
+  .artikel .fig h3{font-size:20px}
+  .artikel figure.fig{margin:20px 0 40px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a class="logo" href="/sv">Oak<span>Stride</span><small>Insikter</small></a>
+    <nav class="links" aria-label="Huvudmeny">
+      <a href="/insikter">Insikter</a>
+      <a href="/insikter#kontakt">Kontakt</a>
+      <a href="/insights-build-one-ai-agent-first" lang="en" hreflang="en">English</a>
+      <span class="nav-div" aria-hidden="true"></span>
+      <span class="nav-cross-label">Mer från OakStride</span>
+      <a href="/webbstudio" class="nav-cross">Studio <span class="arrow">&rarr;</span></a>
+      <a href="/sv" class="nav-cross">Advisory <span class="arrow">&rarr;</span></a>
+      <a href="/it-chef" class="nav-cross">IT Ledning <span class="arrow">&rarr;</span></a>
+    </nav>
+      <button class="nav-toggle" type="button" aria-label="Meny" aria-expanded="false"><span></span><span></span><span></span></button>
+  </div>
+</header>
+
+<div class="artikel" id="top">
+
+<section class="hero">
+  <div class="hero-in">
+    <div>
+      <p class="kicker">Ledarskap och AI-agenter</p>
+      <h1>Bygg en liten AI-agent själv innan du skriver reglerna för dem</h1>
+      <p class="dek">Jag räknar med att styrelser snart frågar sin CIO vem som svarar för det en AI-agent gör. Den CIO som har ägnat några veckor åt att bygga en liten agent, i en process som IT äger, kommer att ha ett bättre svar.</p>
+      <p class="byline">Av <strong>Fredrik Åsberg</strong></p>
+    </div>
+    <figure>
+      <svg viewBox="0 0 520 440" role="img" aria-label="Illustration: en rak, dokumenterad väg från ett kundärende till rätt team, med streckade gula sidovägar som syns först när en agent måste följa processen">
+        <rect width="520" height="440" fill="#1C3429"/>
+        <g stroke="#2E4E40" stroke-width="1">
+          <path d="M40 0V440M80 0V440M120 0V440M160 0V440M200 0V440M240 0V440M280 0V440M320 0V440M360 0V440M400 0V440M440 0V440M480 0V440"/>
+          <path d="M0 40H520M0 80H520M0 120H520M0 160H520M0 200H520M0 240H520M0 280H520M0 320H520M0 360H520M0 400H520"/>
+        </g>
+        <path d="M80 340H440" fill="none" stroke="#F2F5F1" stroke-width="7" stroke-linecap="round"/>
+        <g fill="none" stroke="#C98A1E" stroke-width="4" stroke-dasharray="11 9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M160 340V200H280V340"/>
+          <path d="M200 200V120H360V280H440"/>
+          <path d="M320 120V80H440V340"/>
+        </g>
+        <g fill="#1C3429" stroke="#C98A1E" stroke-width="4">
+          <circle cx="160" cy="200" r="10"/><circle cx="200" cy="120" r="10"/><circle cx="360" cy="280" r="10"/><circle cx="320" cy="80" r="10"/>
+        </g>
+        <g fill="#F2F5F1"><circle cx="80" cy="340" r="14"/><circle cx="440" cy="340" r="14"/></g>
+        <g font-family="Schibsted Grotesk, Arial, sans-serif" font-size="22" font-weight="600" fill="#F2F5F1">
+          <text x="44" y="390">Kundärende</text>
+          <text x="476" y="390" text-anchor="end">Rätt team</text>
+        </g>
+        <g font-family="Schibsted Grotesk, Arial, sans-serif" font-size="22" fill="#E2B15C">
+          <text x="44" y="48">De oskrivna vägarna</text>
+        </g>
+      </svg>
+      <figcaption>Illustration. Vitt: vägen enligt processbeskrivningen. Gult: vägarna som en agent stöter på när den själv måste avgöra.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<main>
+<p>I många företag är reglerna för AI-agenter, tror jag, på väg att skrivas av personer som aldrig har byggt eller drivit en agent. CIO:er på Bloombergs konferens Building the Agentic Enterprise menade att det främst är en fråga om operativ modell att få agenterna förbi pilotstadiet. <span class="thesis-line">Varje CIO borde själv bygga en liten AI-agent i år, eftersom man inte kan styra ett arbete man aldrig har sett utföras.</span></p>
+
+<p>En CTO som skriver i CIO.com visar hur det kan se ut. Under ett år byggde CTO:n fyra versioner av samma agent på olika plattformar. Uppgiften var snäv: att avgöra vilket utvecklingsteam som skulle ta ett inkommande kundärende. Artikeln inleds med lärdomen att skribenten genom att bygga automatiseringar får en bättre förståelse för vad teamet ombeds göra, och rubriken säger att agenten kullkastade CTO:ns antaganden om just det teamet.</p>
+
+<p>Ta ärendefördelningen som exempel. Säg att en viss typ av fakturaklagomål går till integrationsteamet, utom när det teamet är överbelastat den veckan, och att en kollega vet när man ska göra ett undantag. En agent måste fatta vart och ett av de besluten uttryckligen. En policy kan slå fast att varje agent har en ägare. Att bygga en agent visar om någon kan säga vem som äger beslutet att styra om arbete när ett team är överbelastat, var den regeln står nedskriven och vem som skulle märka ett felbeslut.</p>
+
+<figure class="fig" id="fig1">
+  <div class="frame">
+    <p class="label">Ärendefördelning</p>
+    <h3>I exemplet med ärendefördelning kräver två av tre beslut omdöme, och omdöme kräver en namngiven ägare</h3>
+    <p class="sub">De tre besluten i ”skicka ärendet till rätt team”, sorterade efter vilken typ av beslut det är och vem som bör få fatta det.</p>
+    <svg class="w" viewBox="0 0 900 330" role="img" aria-label="Tabell över tre beslut i ärendefördelningen. Vilket team som tar den typen av ärende: följer en regel, agenten får avgöra. Om teamet har utrymme den här veckan: kräver omdöme, en namngiven person svarar för det. När ett undantag ska göras: kräver omdöme, en namngiven person svarar för det och regeln skrivs ned.">
+      <g font-family="Schibsted Grotesk, Arial, sans-serif">
+        <g font-size="14" font-weight="700" letter-spacing="1.1" fill="#5B6862">
+          <text x="0" y="22">BESLUTET</text><text x="470" y="22">TYP AV BESLUT</text><text x="680" y="22">VEM BESLUTAR</text>
+        </g>
+        <line x1="0" y1="38" x2="900" y2="38" stroke="#18211D" stroke-width="1.5"/>
+
+        <text x="0" y="78" font-size="19" font-weight="700" fill="#18211D">Vilket team som tar den typen av ärende</text>
+        <text x="0" y="102" font-size="16" fill="#5B6862">Till exempel går fakturaklagomål till integration</text>
+        <rect x="470" y="64" width="170" height="32" rx="16" fill="#244034"/><text x="555" y="86" text-anchor="middle" font-size="16" font-weight="600" fill="#FFFFFF">Följer en regel</text>
+        <text x="680" y="86" font-size="17" font-weight="600" fill="#244034">Agenten får avgöra</text>
+        <line x1="0" y1="128" x2="900" y2="128" stroke="#C9D2CB"/>
+
+        <text x="0" y="168" font-size="19" font-weight="700" fill="#18211D">Om teamet har utrymme den här veckan</text>
+        <text x="0" y="192" font-size="16" fill="#5B6862">Belastningen skiftar från vecka till vecka</text>
+        <rect x="470" y="154" width="170" height="32" rx="16" fill="#FFFFFF" stroke="#C98A1E" stroke-width="2.5"/><text x="555" y="176" text-anchor="middle" font-size="16" font-weight="600" fill="#8A5C10">Kräver omdöme</text>
+        <text x="680" y="176" font-size="17" font-weight="600" fill="#18211D">En namngiven person</text>
+        <text x="680" y="198" font-size="16" fill="#5B6862">svarar för det</text>
+        <line x1="0" y1="218" x2="900" y2="218" stroke="#C9D2CB"/>
+
+        <text x="0" y="258" font-size="19" font-weight="700" fill="#18211D">När ett undantag ska göras</text>
+        <text x="0" y="282" font-size="16" fill="#5B6862">Sitter i dag i en enda kollegas huvud</text>
+        <rect x="470" y="244" width="170" height="32" rx="16" fill="#FFFFFF" stroke="#C98A1E" stroke-width="2.5"/><text x="555" y="266" text-anchor="middle" font-size="16" font-weight="600" fill="#8A5C10">Kräver omdöme</text>
+        <text x="680" y="266" font-size="17" font-weight="600" fill="#18211D">En namngiven person,</text>
+        <text x="680" y="288" font-size="16" fill="#5B6862">och regeln skrivs ned</text>
+        <line x1="0" y1="308" x2="900" y2="308" stroke="#18211D" stroke-width="1.5"/>
+      </g>
+    </svg>
+    <svg class="n" viewBox="0 0 340 488" role="img" aria-label="Tre beslut i ärendefördelningen. Vilket team som tar den typen av ärende: följer en regel, agenten får avgöra. Om teamet har utrymme den här veckan: kräver omdöme, en namngiven person svarar för det. När ett undantag ska göras: kräver omdöme, en namngiven person svarar för det och regeln skrivs ned.">
+      <g font-family="Schibsted Grotesk, Arial, sans-serif">
+        <line x1="0" y1="1" x2="340" y2="1" stroke="#18211D" stroke-width="1.5"/>
+        <text x="0" y="34" font-size="17" font-weight="700" fill="#18211D">Vilket team som tar den</text>
+        <text x="0" y="56" font-size="17" font-weight="700" fill="#18211D">typen av ärende</text>
+        <text x="0" y="78" font-size="15" fill="#5B6862">Till exempel går fakturaklagomål</text><text x="0" y="96" font-size="15" fill="#5B6862">till integration</text>
+        <rect x="0" y="112" width="138" height="30" rx="15" fill="#244034"/><text x="69" y="132" text-anchor="middle" font-size="15" font-weight="600" fill="#FFFFFF">Följer en regel</text>
+        <text x="152" y="132" font-size="15" font-weight="600" fill="#244034">Agenten får avgöra</text>
+        <line x1="0" y1="164" x2="340" y2="164" stroke="#C9D2CB"/>
+
+        <text x="0" y="196" font-size="17" font-weight="700" fill="#18211D">Om teamet har utrymme</text>
+        <text x="0" y="218" font-size="17" font-weight="700" fill="#18211D">den här veckan</text>
+        <text x="0" y="240" font-size="15" fill="#5B6862">Belastningen skiftar från vecka till vecka</text>
+        <rect x="1" y="256" width="148" height="30" rx="15" fill="#FFFFFF" stroke="#C98A1E" stroke-width="2.5"/><text x="75" y="276" text-anchor="middle" font-size="15" font-weight="600" fill="#8A5C10">Kräver omdöme</text>
+        <text x="162" y="276" font-size="15" font-weight="600" fill="#18211D">En namngiven person</text>
+        <line x1="0" y1="308" x2="340" y2="308" stroke="#C9D2CB"/>
+
+        <text x="0" y="340" font-size="17" font-weight="700" fill="#18211D">När ett undantag ska göras</text>
+        <text x="0" y="362" font-size="15" fill="#5B6862">Sitter i dag i en enda kollegas huvud</text>
+        <rect x="1" y="378" width="148" height="30" rx="15" fill="#FFFFFF" stroke="#C98A1E" stroke-width="2.5"/><text x="75" y="398" text-anchor="middle" font-size="15" font-weight="600" fill="#8A5C10">Kräver omdöme</text>
+        <text x="162" y="398" font-size="15" font-weight="600" fill="#18211D">En namngiven person,</text>
+        <text x="162" y="418" font-size="15" fill="#5B6862">regeln nedskriven</text>
+        <line x1="0" y1="442" x2="340" y2="442" stroke="#18211D" stroke-width="1.5"/>
+        <text x="0" y="470" font-size="15" fill="#5B6862">Vid felbeslut svarar en namngiven person.</text>
+      </g>
+    </svg>
+  </div>
+  <figcaption>Illustration som bygger på exemplet med ärendefördelning i ”I built an AI agent. It broke my assumptions about my own team”, CIO.com. De tre besluten är typiska exempel, inte resultat från källan. På varje rad svarar en namngiven person för ett felbeslut.</figcaption>
+</figure>
+
+<p>Agenter är fortfarande en liten del av hur stora företag använder AI. I en undersökning från Bloomberg Intelligence i september, bland 100 europeiska och amerikanska företag med minst 5 000 anställda, angav 34 % kodning som den största delen av sin AI-användning. Bara 9 % angav agentbaserade arbetsflöden i flera steg. De flesta företag hinner fortfarande skriva sina regler efter att ha byggt en agent, men bara om bygget börjar innan reglerna skrivs under.</p>
+
+<figure class="fig" id="fig2">
+  <div class="frame">
+    <p class="label">Vart AI-användningen går</p>
+    <h3>Stora företag pekar ut kodning nästan fyra gånger så ofta som agenter som sin största AI-användning</h3>
+    <p class="sub">Reglerna för agenter skrivs innan de flesta företag kör dem bortom pilotstadiet.</p>
+    <svg class="w" viewBox="0 0 900 190" role="img" aria-label="Stapeldiagram: kodning 34 procent, agentbaserade arbetsflöden i flera steg 9 procent">
+      <g font-family="Schibsted Grotesk, Arial, sans-serif">
+        <text x="0" y="56" font-size="18" font-weight="600" fill="#18211D">Kodning</text>
+        <rect x="270" y="28" width="540" height="44" fill="#244034"/>
+        <text x="822" y="62" font-size="28" font-weight="700" fill="#244034">34 %</text>
+        <text x="0" y="134" font-size="18" font-weight="600" fill="#18211D">Agentbaserade flöden</text>
+        <text x="0" y="157" font-size="18" font-weight="600" fill="#18211D">i flera steg</text>
+        <rect x="270" y="118" width="143" height="44" fill="#C98A1E"/>
+        <text x="425" y="152" font-size="28" font-weight="700" fill="#A8701A">9 %</text>
+        <line x1="270" y1="14" x2="270" y2="176" stroke="#5B6862" stroke-width="1.5"/>
+      </g>
+    </svg>
+    <svg class="n" viewBox="0 0 340 200" role="img" aria-label="Stapeldiagram: kodning 34 procent, agentbaserade arbetsflöden i flera steg 9 procent">
+      <g font-family="Schibsted Grotesk, Arial, sans-serif">
+        <text x="0" y="20" font-size="16" font-weight="600" fill="#18211D">Kodning</text>
+        <rect x="0" y="32" width="255" height="40" fill="#244034"/>
+        <text x="265" y="62" font-size="26" font-weight="700" fill="#244034">34 %</text>
+        <text x="0" y="118" font-size="16" font-weight="600" fill="#18211D">Agentbaserade flöden i flera steg</text>
+        <rect x="0" y="130" width="68" height="40" fill="#C98A1E"/>
+        <text x="78" y="160" font-size="26" font-weight="700" fill="#A8701A">9 %</text>
+      </g>
+    </svg>
+  </div>
+  <figcaption>Andel av 100 europeiska och amerikanska företag med minst 5 000 anställda som anger respektive område som det användningsfall som står för störst del av deras förbrukning av AI-tokens. Övriga svar, bland annat kundtjänst, visas inte. Källa: undersökning från Bloomberg Intelligence (september), enligt CIO.com i ”What CIOs use to build an agentic enterprise”.</figcaption>
+</figure>
+
+<p>Bortsett från tiden är den starkare invändningen att en CIO kan se på när teamet bygger en agent, på samma sätt som en styrelse har tillsyn över revisionen utan att själv revidera. Jag tror inte att det räcker att se på i det här fallet. En CIO som ser på får teamets bild av processen. En CIO som bygger måste först skriva ned sin egen bild och sedan hitta var den var fel, och det är vad som krävs för att senare kunna bedöma teamets regler.</p>
+
+<p>Planen ryms inom ett kvartal. Välj en process med låg risk som IT äger helt, till exempel ärendefördelning eller behörighetsbeställningar. Skriv ned hur du tror att den fungerar och lägg sedan en dag i veckan under en månad på att bygga agenten. Glappet mellan din beskrivning och det agenten stötte på är vad månaden gav dig.</p>
+
+<p>Gör om glappet till en lista för ledningsgruppen, ställd mot fyra villkor för att låta en agent fatta beslut: en namngiven ägare, nedskrivna regler, en logg över vad den har gjort och en person med mandat att stänga av den. Notera för varje villkor om det finns i dag och vem som äger det. Är du styrelseordförande eller vd, be din CIO om den listan innan du godkänner någon policy för agenter.</p>
+
+<figure class="fig" id="fig3">
+  <div class="frame">
+    <p class="label">Kvartalsplanen</p>
+    <h3>Ungefär fyra dagar av CIO:ns tid ger ledningsgruppen en lista över vad som saknas innan en agent kan fatta beslut</h3>
+    <p class="sub">De gula rutorna är CIO:ns egna arbetsdagar. Den sista panelen är en tom mall som ledningsgruppen fyller i.</p>
+    <svg class="w" viewBox="0 0 900 340" role="img" aria-label="Fyra steg. Start: välj en process med låg risk som IT äger och skriv ned hur du tror att den fungerar. Bygg: en dag i veckan under en månad. Jämför din beskrivning med det agenten stötte på. Rapport: en tom tabell med fyra villkor, namngiven ägare, nedskrivna regler, logg över åtgärder och mandat att stänga av, var och en med kolumner för om det finns i dag och vem som äger det.">
+      <g font-family="Schibsted Grotesk, Arial, sans-serif">
+        <line x1="0" y1="54" x2="900" y2="54" stroke="#C9D2CB" stroke-width="2"/>
+        <g font-size="14" font-weight="700" letter-spacing="1.1" fill="#5B6862">
+          <text x="0" y="30">1 · START</text><text x="190" y="30">2 · BYGG</text><text x="380" y="30">3 · JÄMFÖR</text><text x="560" y="30" fill="#C98A1E">4 · RAPPORT</text>
+        </g>
+        <g fill="#244034"><circle cx="8" cy="54" r="8"/><circle cx="198" cy="54" r="8"/><circle cx="388" cy="54" r="8"/></g>
+        <circle cx="568" cy="54" r="9" fill="#C98A1E"/>
+
+        <text x="0" y="104" font-size="18" font-weight="700" fill="#18211D">Välj en process</text>
+        <text x="0" y="130" font-size="16" fill="#5B6862">Låg risk, ägs</text>
+        <text x="0" y="151" font-size="16" fill="#5B6862">helt av IT</text>
+        <text x="0" y="192" font-size="18" font-weight="700" fill="#18211D">Skriv ned den</text>
+        <text x="0" y="218" font-size="16" fill="#5B6862">Hur du tror att</text>
+        <text x="0" y="239" font-size="16" fill="#5B6862">den fungerar i dag</text>
+
+        <text x="190" y="104" font-size="18" font-weight="700" fill="#18211D">Bygg agenten</text>
+        <text x="190" y="130" font-size="16" fill="#5B6862">En dag i veckan</text>
+        <text x="190" y="151" font-size="16" fill="#5B6862">under en månad</text>
+        <g fill="#C98A1E"><rect x="190" y="174" width="34" height="34"/><rect x="232" y="174" width="34" height="34"/><rect x="274" y="174" width="34" height="34"/><rect x="316" y="174" width="34" height="34"/></g>
+        <g font-size="14" fill="#5B6862"><text x="190" y="230">V. 1</text><text x="232" y="230">V. 2</text><text x="274" y="230">V. 3</text><text x="316" y="230">V. 4</text></g>
+
+        <text x="380" y="104" font-size="18" font-weight="700" fill="#18211D">Hitta glappet</text>
+        <text x="380" y="130" font-size="16" fill="#5B6862">Din beskrivning</text>
+        <text x="380" y="151" font-size="16" fill="#5B6862">mot det agenten</text>
+        <text x="380" y="172" font-size="16" fill="#5B6862">stötte på</text>
+
+        <rect x="550" y="78" width="350" height="250" fill="#244034"/>
+        <g font-size="14" font-weight="700" letter-spacing="1" fill="#BFD3C4"><text x="568" y="108">VILLKOR</text><text x="748" y="108">FINNS?</text><text x="826" y="108">ÄGARE</text></g>
+        <g font-size="16" fill="#F2F5F1">
+          <text x="568" y="150">Namngiven ägare</text><text x="568" y="200">Nedskrivna regler</text><text x="568" y="250">Logg över åtgärder</text><text x="568" y="300">Mandat att stänga av</text>
+        </g>
+        <g fill="none" stroke="#C98A1E" stroke-width="2.5">
+          <rect x="760" y="134" width="20" height="20"/><rect x="760" y="184" width="20" height="20"/><rect x="760" y="234" width="20" height="20"/><rect x="760" y="284" width="20" height="20"/>
+        </g>
+        <g stroke="#7FA08D" stroke-width="1.5">
+          <line x1="826" y1="154" x2="884" y2="154"/><line x1="826" y1="204" x2="884" y2="204"/><line x1="826" y1="254" x2="884" y2="254"/><line x1="826" y1="304" x2="884" y2="304"/>
+        </g>
+      </g>
+    </svg>
+    <svg class="n" viewBox="0 0 340 720" role="img" aria-label="Fyra steg. Start: välj en process med låg risk som IT äger och skriv ned hur du tror att den fungerar. Bygg: en dag i veckan under en månad. Jämför din beskrivning med det agenten stötte på. Rapport: en tom tabell med fyra villkor och kolumner för om det finns i dag och vem som äger det.">
+      <g font-family="Schibsted Grotesk, Arial, sans-serif">
+        <line x1="10" y1="12" x2="10" y2="420" stroke="#C9D2CB" stroke-width="2"/>
+        <g fill="#244034"><circle cx="10" cy="14" r="8"/><circle cx="10" cy="164" r="8"/><circle cx="10" cy="334" r="8"/></g>
+        <circle cx="10" cy="448" r="9" fill="#C98A1E"/>
+
+        <text x="36" y="19" font-size="14" font-weight="700" letter-spacing="1.1" fill="#5B6862">1 · START</text>
+        <text x="36" y="48" font-size="18" font-weight="700" fill="#18211D">Välj en process</text>
+        <text x="36" y="72" font-size="15" fill="#5B6862">Låg risk, ägs helt av IT</text>
+        <text x="36" y="106" font-size="18" font-weight="700" fill="#18211D">Skriv ned den</text>
+        <text x="36" y="130" font-size="15" fill="#5B6862">Hur du tror att den fungerar i dag</text>
+
+        <text x="36" y="169" font-size="14" font-weight="700" letter-spacing="1.1" fill="#5B6862">2 · BYGG</text>
+        <text x="36" y="198" font-size="18" font-weight="700" fill="#18211D">Bygg agenten</text>
+        <text x="36" y="222" font-size="15" fill="#5B6862">En dag i veckan under en månad</text>
+        <g fill="#C98A1E"><rect x="36" y="240" width="36" height="36"/><rect x="82" y="240" width="36" height="36"/><rect x="128" y="240" width="36" height="36"/><rect x="174" y="240" width="36" height="36"/></g>
+        <g font-size="14" fill="#5B6862"><text x="36" y="296">V. 1</text><text x="82" y="296">V. 2</text><text x="128" y="296">V. 3</text><text x="174" y="296">V. 4</text></g>
+
+        <text x="36" y="339" font-size="14" font-weight="700" letter-spacing="1.1" fill="#5B6862">3 · JÄMFÖR</text>
+        <text x="36" y="368" font-size="18" font-weight="700" fill="#18211D">Hitta glappet</text>
+        <text x="36" y="392" font-size="15" fill="#5B6862">Din beskrivning mot det agenten</text>
+        <text x="36" y="412" font-size="15" fill="#5B6862">stötte på</text>
+
+        <text x="36" y="453" font-size="14" font-weight="700" letter-spacing="1.1" fill="#C98A1E">4 · TILL LEDNINGSGRUPPEN</text>
+        <rect x="0" y="472" width="340" height="244" fill="#244034"/>
+        <g font-size="14" font-weight="700" letter-spacing="1" fill="#BFD3C4"><text x="16" y="502">VILLKOR</text><text x="200" y="502">FINNS?</text><text x="272" y="502">ÄGARE</text></g>
+        <g font-size="16" fill="#F2F5F1">
+          <text x="16" y="546">Namngiven ägare</text><text x="16" y="594">Nedskrivna regler</text><text x="16" y="642">Logg över åtgärder</text><text x="16" y="690">Mandat att stänga av</text>
+        </g>
+        <g fill="none" stroke="#C98A1E" stroke-width="2.5">
+          <rect x="212" y="530" width="20" height="20"/><rect x="212" y="578" width="20" height="20"/><rect x="212" y="626" width="20" height="20"/><rect x="212" y="674" width="20" height="20"/>
+        </g>
+        <g stroke="#7FA08D" stroke-width="1.5">
+          <line x1="272" y1="550" x2="326" y2="550"/><line x1="272" y1="598" x2="326" y2="598"/><line x1="272" y1="646" x2="326" y2="646"/><line x1="272" y1="694" x2="326" y2="694"/>
+        </g>
+      </g>
+    </svg>
+  </div>
+  <figcaption>Ramverk: Fredrik Åsberg. ”Ungefär fyra dagar” är en dag i veckan under en månad, som artikeln föreslår. De fyra villkoren är artikelns egna; svaren är lämnade tomma med flit.</figcaption>
+</figure>
+
+<p>Min gissning är att företag som hoppar över det här steget ändå får en agentpolicy. Den kommer att skrivas utifrån powerpointbilder, och dess första skarpa prov kommer när en agent fattar ett felbeslut som ingen äger.</p>
+</main>
+
+<footer>
+  <p>Källa: <a href="https://www.cio.com/article/4252552/i-built-an-ai-agent-it-broke-my-assumptions-about-my-own-team.html">I built an AI agent. It broke my assumptions about my own team</a>, CIO.com.</p>
+  <p>Källa: <a href="https://www.cio.com/article/4253028/what-cios-use-to-build-an-agentic-enterprise.html">What CIOs use to build an agentic enterprise</a>, CIO.com.</p>
+  <p>Fredrik Åsberg är IT-ledare med inriktning på applikationsförvaltning, utveckling och interimsledarskap.</p>
+</footer>
+</div>
+
+<footer>
+  <div class="wrap" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+    <span>&copy; 2026 OakStride</span>
+    <span><a href="/sv" style="color:inherit;">oakstride.se</a> &middot; <a href="/insikter" style="color:inherit;">Insikter</a> &middot; <a href="/webbstudio" style="color:inherit;">Studio</a> &middot; <a href="/integritet" style="color:inherit;">Integritet &amp; cookies</a></span>
+  </div>
+</footer>
+
+<script src="/oak-analytics.js?v=4" defer></script>
+<script>
+(function(){
+  var nav=document.querySelector('.nav'); if(!nav) return;
+  var btn=nav.querySelector('.nav-toggle'); if(!btn) return;
+  function set(o){ nav.classList.toggle('open',o); btn.setAttribute('aria-expanded',o?'true':'false'); }
+  btn.addEventListener('click',function(){ set(!nav.classList.contains('open')); });
+  nav.querySelectorAll('nav.links a').forEach(function(a){ a.addEventListener('click',function(){ set(false); }); });
+})();
+</script>
+</body>
+</html>
