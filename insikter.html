@@ -3,7 +3,6 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="robots" content="noindex, follow">
 <title>Insikter — OakStride Studio</title>
 <meta name="description" content="Korta texter om hemsidor, synlighet och teknik för små företag. Skrivna av Fredrik Åsberg, utan fackspråk.">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -244,8 +243,6 @@
      och blir darfor osynlig pa en ljus sektion. .btn-solid ar varianten for ljus bakgrund. */
   .btn-solid { background: var(--pine); color: var(--paper); }
   .btn-solid:hover, .btn-solid:focus-visible { background: #172d24; }
-  /* Tomläge: visas tills den första artikeln läggs in i listan ovanför. */
-  .empty-state { color: #3d443a; font-style: italic; }
 </style>
 </head>
 <body>
@@ -295,7 +292,26 @@
     <div class="wrap">
       <h2>Senaste texterna</h2>
       <p class="section-intro">Här samlas det vi skriver. Nyast överst.</p>
-      <p class="empty-state">Artiklar publiceras här snart.</p>
+      <div class="grid2">
+        <div class="card">
+          <span class="tag">Ledarskap och AI-agenter</span>
+          <h3><a href="/insikter-bygg-en-ai-agent-forst">Bygg en liten AI-agent själv innan du skriver reglerna för dem</a></h3>
+          <ul>
+            <li>Jag räknar med att styrelser snart frågar sin CIO vem som svarar för det en AI-agent gör. Den CIO som har ägnat några veckor åt att bygga en liten agent, i en process som IT äger, kommer att ha ett bättre svar.</li>
+          </ul>
+          <a class="work-link" href="/insikter-bygg-en-ai-agent-forst">Läs artikeln <span class="arrow">&rarr;</span></a>
+          <span class="hours">Fredrik Åsberg &middot; <time datetime="2026-12-01">1 december 2026</time></span>
+        </div>
+        <div class="card">
+          <span class="tag">Styrning av AI-agenter</span>
+          <h3><a href="/insikter-namnge-den-som-kan-stanga-av">Innan en AI-agent går i drift, namnge den som kan stänga av den</a></h3>
+          <ul>
+            <li>Det första beslutet på vägen till produktion är vem i verksamheten som får stänga av en agent, och vad IT får pausa på egen hand.</li>
+          </ul>
+          <a class="work-link" href="/insikter-namnge-den-som-kan-stanga-av">Läs artikeln <span class="arrow">&rarr;</span></a>
+          <span class="hours">Fredrik Åsberg &middot; <time datetime="2026-12-01">1 december 2026</time></span>
+        </div>
+      </div>
     </div>
   </section>
 
