@@ -211,7 +211,7 @@
     .btn:hover .arrow-d, .btn:focus-visible .arrow-d { transform: translateY(3px); }
   }
 
-  /* Mobilmeny (hamburgare) — samma funktion som XLENT */
+  /* Mobile menu (hamburger) — same behaviour as XLENT */
   .nav-toggle{display:none;background:none;border:0;cursor:pointer;padding:10px;margin:-10px -8px;color:var(--ink,currentColor);line-height:0}
   .nav-toggle span{display:block;width:24px;height:2px;background:currentColor;border-radius:2px;transition:transform .25s ease,opacity .2s ease}
   .nav-toggle span + span{margin-top:5px}
@@ -225,7 +225,7 @@
     .nav.open nav.links{display:flex}
     nav.links a{padding:12px 2px;font-size:1rem;border-top:1px solid rgba(0,0,0,.08)}
   }
-  /* Tydliggör länkar som leder till andra OakStride-sidor */
+  /* Make links to other OakStride pages stand out */
   .nav-div{display:inline-block;width:1px;height:18px;background:var(--line);align-self:center;margin:0 2px}
   .nav-cross-label{display:none}
   .nav-cross .arrow{display:inline-block}
@@ -234,14 +234,14 @@
     .nav-cross-label{display:block;width:100%;padding:12px 2px 2px;font-family:'IBM Plex Mono',monospace;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--moss);border-top:1px solid rgba(0,0,0,.08)}
   }
 
-  /* --- Artikelkort --- */
+  /* --- Article cards --- */
   .card h3 a { color: inherit; text-decoration: underline;
     text-decoration-color: rgba(47,100,134,0.60); text-underline-offset: 3px; }
   .card h3 a:hover, .card h3 a:focus-visible { color: var(--acorn); text-decoration-color: var(--acorn); }
   .work-link { display:inline-block; margin-top:16px; color:var(--acorn); font-weight:600; font-size:0.95rem; text-decoration:none; }
   .work-link:hover, .work-link:focus-visible { text-decoration: underline; }
-  /* .btn-primary ar byggd for det morka hero-blocket (bakgrund = var(--paper))
-     och blir darfor osynlig pa en ljus sektion. .btn-solid ar varianten for ljus bakgrund. */
+  /* .btn-primary is built for the dark hero block (background = var(--paper))
+     and is therefore invisible on a light section. .btn-solid is the light-background variant. */
   .btn-solid { background: var(--pine); color: var(--paper); }
   .btn-solid:hover, .btn-solid:focus-visible { background: #172d24; }
   /* Empty state: shown until the first article is added to the list above. */
