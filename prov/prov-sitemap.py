@@ -17,9 +17,9 @@ Kors fran reporoten: python3 prov/prov-sitemap.py
 """
 import glob
 import os
-import re
 import sys
 import xml.etree.ElementTree as ET
+from html.parser import HTMLParser
 
 BAS = "https://oakstride.se"
 NS = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
@@ -36,14 +36,55 @@ def fil_for(loc):
     return vag + ".html"
 
 
+class _Robots(HTMLParser):
+    """Hittar noindex i <meta name="robots|googlebot" content="...">.
+
+    En parser i stallet for regex (granskningsfynd web#46): regexen kravde att
+    name stod fore content, och sag en tagg inuti en HTML-kommentar som giltig.
+    """
+
+    def __init__(self):
+        super().__init__()
+        self.noindex = False
+
+    def handle_starttag(self, tag, attrs):
+        if tag != "meta":
+            return
+        a = {k.lower(): (v or "") for k, v in attrs}
+        if a.get("name", "").lower() in ("robots", "googlebot") and "noindex" in a.get("content", "").lower():
+            self.noindex = True
+
+
+def noindex_i(text):
+    p = _Robots()
+    p.feed(text)
+    p.close()
+    return p.noindex
+
+
 def har_noindex(fil):
     with open(fil, encoding="utf-8") as f:
-        text = f.read()
-    return re.search(r'<meta[^>]+name=["\']robots["\'][^>]*noindex', text, re.I) is not None
+        return noindex_i(f.read())
+
+
+# Sjalvtest: repot har i dag ingen noindex-sida, sa regel 2 och 3 provas annars
+# aldrig skarpt. Ett fel har faller hela kontrollen.
+SJALVTEST = [
+    ('<meta name="robots" content="noindex">', True),
+    ('<meta content="noindex, follow" name="robots">', True),
+    ('<META NAME="Robots" CONTENT="NOINDEX">', True),
+    ('<meta name="googlebot" content="noindex">', True),
+    ('<!-- <meta name="robots" content="noindex"> -->', False),
+    ('<meta name="robots" content="index, follow">', False),
+    ('<meta name="description" content="noindex">', False),
+]
 
 
 def main():
     fel = []
+    for text, vantat in SJALVTEST:
+        if noindex_i(text) != vantat:
+            fel.append(f"sjalvtest: {text!r} gav {not vantat}, vantat {vantat}.")
     locs = [e.text.strip() for e in ET.parse("sitemap.xml").getroot().findall("s:url/s:loc", NS)]
     if not locs:
         fel.append("sitemap.xml innehaller inga <loc> - kontrollen provade ingenting.")

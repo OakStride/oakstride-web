@@ -131,7 +131,9 @@ jobs:
           # automatiskt. Den gamla listan missade tva engelska sidor nar de
           # tillkom via main (insikts-sidorna, borttagna 2026-10-29).
           n=0
-          for f in $(grep -l '<html lang="en">' *.html); do
+          # Monstret tal andra attribut pa <html> (granskningsfynd web#46): med
+          # exakt strang hade en sida med <html lang="en" class=...> fallit ur tyst.
+          for f in $(grep -lE '<html[^>]*[[:space:]]lang="en"' *.html); do
             n=$((n+1))
             # Undantagen ar EGENNAMN och sprakvaxlarens egen text, inte en generell
             # uppmjukning. De star utskrivna sa att nasta person ser VAD som slapps
