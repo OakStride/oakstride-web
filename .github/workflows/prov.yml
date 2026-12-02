@@ -131,21 +131,26 @@ jobs:
           # automatiskt. Den gamla listan missade tva engelska sidor nar de
           # tillkom via main (insikts-sidorna, borttagna 2026-10-29).
           n=0
-          for f in $(grep -l '<html lang="en">' *.html); do
+          # Monstret tal andra attribut pa <html> (granskningsfynd web#46): med
+          # exakt strang hade en sida med <html lang="en" class=...> fallit ur tyst.
+          for f in $(grep -lE '<html[^>]*[[:space:]]lang="en"' *.html); do
             n=$((n+1))
             # Undantagen ar EGENNAMN och sprakvaxlarens egen text, inte en generell
             # uppmjukning. De star utskrivna sa att nasta person ser VAD som slapps
-            # igenom och kan ifragasatta just det:
-            #   svenska/Swedish  - sprakvaxlaren och IMY:s namn pa engelska
-            #   oakstride        - domannamnet
-            #   Kajkanten/Kok    - fiktiv exempelkund i portfoljen, ska sta oversatt
-            #   Cafe             - engelskt ord med accent
-            # Fredrik Asbergs efternamn slapps INTE igenom som hel rad: ordet stryks
-            # ur raden forst (sed), sa att resten av raden fortfarande kontrolleras.
+            # igenom och kan ifragasatta just det.
+            # Andrat 2026-12-02: inget undantag slapper igenom en HEL RAD langre -
+            # orden stryks ur raden forst (sed), sa att resten av raden fortfarande
+            # kontrolleras. Radundantaget doljde verkliga traffar: en svensk
+            # CSS-kommentar i tre engelska filer passerade bara for att raden ocksa
+            # innehol "OakStride". Strukna ord:
+            #   Asberg         - Fredriks efternamn
+            #   Pa svenska     - sprakvaxlarens lank
+            #   Kajkanten Kok  - fiktiv exempelkund i portfoljen (egennamn)
+            #   Cafe           - engelskt ord med accent
             # (Å|å) och inte [Åå]: i C-locale ar en hakparentes bytevis, och Å ar tva byte.
             # En kontroll som faller pa ett egennamn blir avstangd inom en vecka, och da
             # skyddar den ingenting alls.
-            traff=$(sed -E 's/(Å|å)sberg//g' "$f" | grep -n '[åäöÅÄÖ]' | grep -viE 'svenska|swedish|oakstride|kajkanten|kök|café' || true)
+            traff=$(sed -E 's/(Å|å)sberg//g; s/(P|p)å svenska//g; s/Kajkanten Kök//g; s/Café//g' "$f" | grep -n '[åäöÅÄÖ]' || true)
             if [ -n "$traff" ]; then
               echo "::error file=$f::$f innehaller svensk text - trolig oversattningsmiss:"
               echo "$traff"
@@ -161,8 +166,11 @@ jobs:
           fi
           [ "$fel" -eq 0 ] || exit 1
 
-      - name: Sitemap ska vara valformad XML
-        run: python3 -c "import xml.etree.ElementTree as ET; ET.parse('sitemap.xml'); print('sitemap.xml OK')"
+      # Valformad XML racker inte: en sida utan sitemap-rad, eller en rad mot en
+      # borttagen sida, syntes inte i CI fore 2026-12-02. Skriptet parsar ocksa,
+      # sa valformadheten provas fortfarande.
+      - name: Sitemap mot filer
+        run: python3 prov/prov-sitemap.py
 
       # En sida som saknar analytics-taggen far ingen samtyckesbanner heller - dar
       # skulle en framtida annonstagg kunna hamna utanfor grinden.
