@@ -95,6 +95,8 @@ def egen_url(fil):
 #     head, men en <div> dar stanger head - Chrome later innehallet vara inert),
 #   - <link> mellan </head> och <body> (Chrome flyttar in den i head igen;
 #     provet raknar den som utanfor head).
+# Kant falskt larm, lamnat med flit: en BOM forst i filen. Filerna lases som
+# utf-8, inte utf-8-sig, sa BOM:en blir text fore <html> och stanger head.
 # Hellre ett falskt larm pa en ovanlig konstruktion an ett tyst pass.
 HEAD_ELEMENT = {"html", "head", "title", "base", "link", "meta", "style", "script", "noscript", "template"}
 # Element vars textinnehall ar legitimt i head och inte ska stanga den.
@@ -155,7 +157,9 @@ class _Head(HTMLParser):
     def handle_data(self, data):
         # En vilsen ">" efter <meta charset="utf-8">> ar text, och text i head
         # stanger head i Chrome (matt med --dump-dom: lankarna hamnar i body).
-        if self.textdjup == 0 and data.strip():
+        # Bara HTML:s egna blanksteg raknas som blanksteg - &nbsp;, U+00A0 och
+        # U+3000 ar text och stanger head i Chrome (matt), sa inte str.strip().
+        if self.textdjup == 0 and data.strip(" \t\n\f\r"):
             self.i_head = False
 
 
@@ -315,6 +319,10 @@ def _exempel():
             "<head>\n", "<head>\n<div></div>\n")}, "utanfor-head"),
         ("text i head stanger head", {"webbstudio.html": _grund()["webbstudio.html"].replace(
             "<head>\n", '<head>\n<meta charset="utf-8">>\n')}, "utanfor-head"),
+        ("&nbsp; i head stanger head", {"webbstudio.html": _grund()["webbstudio.html"].replace(
+            "<head>\n", "<head>\n&nbsp;\n")}, "utanfor-head"),
+        ("text efter </title> stanger head", {"webbstudio.html": _grund()["webbstudio.html"].replace(
+            "<head>\n", "<head>\n<title>T</title>>\n")}, "utanfor-head"),
         ("hreflang efter </head> fore <body>", {"webbstudio.html": _grund()["webbstudio.html"].replace(
             f'<link rel="alternate" hreflang="en" href="{st}">\n', "").replace(
             "</head>\n", f'</head>\n<link rel="alternate" hreflang="en" href="{st}">\n')}, "utanfor-head"),
