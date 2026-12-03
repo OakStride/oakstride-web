@@ -85,10 +85,20 @@ def egen_url(fil):
     return BAS + "/" if namn == "index.html" else BAS + "/" + namn[:-len(".html")]
 
 
-# Element som far sta i <head>. Allt annat (och <body>) stanger head implicit,
-# precis som webblasarens parser gor - en <link> efter det ar i body och raknas
-# inte av Google.
+# Element som far sta i <head>. Allt annat (och <body>, </head> eller text som
+# inte bara ar blanksteg) stanger head - i stort som webblasarens parser gor, sa
+# en <link> efter det hamnar i body och raknas inte av Google.
+# Provet ar MEDVETET STRANGARE an Chrome i tre fall, dar Chrome behaller eller
+# flyttar tillbaka taggen till head men provet underkanner:
+#   - <noscript> i head som innehaller t.ex. <img> (provet stanger head vid <img>),
+#   - <template> i head (provet raknar en <link> i template som om den stod i
+#     head, men en <div> dar stanger head - Chrome later innehallet vara inert),
+#   - <link> mellan </head> och <body> (Chrome flyttar in den i head igen;
+#     provet raknar den som utanfor head).
+# Hellre ett falskt larm pa en ovanlig konstruktion an ett tyst pass.
 HEAD_ELEMENT = {"html", "head", "title", "base", "link", "meta", "style", "script", "noscript", "template"}
+# Element vars textinnehall ar legitimt i head och inte ska stanga den.
+TEXT_I_HEAD = {"title", "style", "script", "noscript", "template"}
 
 
 class _Head(HTMLParser):
@@ -105,6 +115,7 @@ class _Head(HTMLParser):
         self.canonical = []
         self.alt = []  # lista, inte dict - annars skrivs dubbletter tyst over
         self.utanfor = []
+        self.textdjup = 0  # inne i title/style/script/... dar text ar tillaten
 
     def handle_starttag(self, tag, attrs):
         a = {k.lower(): (v or "").strip() for k, v in attrs}
@@ -112,6 +123,8 @@ class _Head(HTMLParser):
             self.lang = a.get("lang", "")
         if tag not in HEAD_ELEMENT:
             self.i_head = False
+        if tag in TEXT_I_HEAD:
+            self.textdjup += 1
         if tag != "link":
             return
         rel = a.get("rel", "").lower().split()
@@ -130,9 +143,19 @@ class _Head(HTMLParser):
 
     def handle_startendtag(self, tag, attrs):
         self.handle_starttag(tag, attrs)
+        if tag in TEXT_I_HEAD:
+            self.textdjup -= 1  # <x/> oppnar inget
 
     def handle_endtag(self, tag):
         if tag == "head":
+            self.i_head = False
+        if tag in TEXT_I_HEAD and self.textdjup > 0:
+            self.textdjup -= 1
+
+    def handle_data(self, data):
+        # En vilsen ">" efter <meta charset="utf-8">> ar text, och text i head
+        # stanger head i Chrome (matt med --dump-dom: lankarna hamnar i body).
+        if self.textdjup == 0 and data.strip():
             self.i_head = False
 
 
@@ -259,6 +282,9 @@ def _sida(lang, namn, alt, canonical=None, extra=""):
     return f'<!DOCTYPE html>\n<html lang="{lang}">\n<head>\n{canon}{links}{extra}</head>\n<body></body>\n</html>\n'
 
 
+NI_TAGG = '<meta name="robots" content="noindex">\n'
+
+
 def _grund():
     """Tva korrekta par, varav ett med roten (index.html <-> /)."""
     r, sv, st, wb = BAS + "/", BAS + "/sv", BAS + "/studio", BAS + "/webbstudio"
@@ -272,7 +298,7 @@ def _grund():
 
 def _exempel():
     st, wb = BAS + "/studio", BAS + "/webbstudio"
-    NI = '<meta name="robots" content="noindex">\n'
+    NI = NI_TAGG
 
     def wb_med(alt, **kw):
         return {"webbstudio.html": _sida("sv", "webbstudio.html", alt, **kw)}
@@ -287,6 +313,11 @@ def _exempel():
             "<body>", f'<body>\n<link rel="alternate" hreflang="en" href="{st}">\n')}, "utanfor-head"),
         ("hreflang efter element som stanger head", {"webbstudio.html": _grund()["webbstudio.html"].replace(
             "<head>\n", "<head>\n<div></div>\n")}, "utanfor-head"),
+        ("text i head stanger head", {"webbstudio.html": _grund()["webbstudio.html"].replace(
+            "<head>\n", '<head>\n<meta charset="utf-8">>\n')}, "utanfor-head"),
+        ("hreflang efter </head> fore <body>", {"webbstudio.html": _grund()["webbstudio.html"].replace(
+            f'<link rel="alternate" hreflang="en" href="{st}">\n', "").replace(
+            "</head>\n", f'</head>\n<link rel="alternate" hreflang="en" href="{st}">\n')}, "utanfor-head"),
         ("canonical saknas", wb_med([("en", st), ("sv", wb), ("x-default", st)], canonical=""), "canonical-fel"),
         ("canonical pa www", wb_med([("en", st), ("sv", wb), ("x-default", st)],
                                     canonical="https://www.oakstride.se/webbstudio"), "canonical-fel"),
@@ -349,7 +380,17 @@ def sjalvtest():
         else:
             fel.append(f"exempel '{namn}' skulle ge {kod}, gav {sorted(koder) or 'inga fel'}.")
     # Exempel som SKA godtas - ett beslut ar inte bevisat forran det ar provat.
+    # noindex-rakningen i summeringen: grunden plus en noindex-sida ska ge 1.
+    extra = _grund()
+    extra["utkast.html"] = _sida("sv", "utkast.html", [], extra=NI_TAGG)
+    ef, _, en, epar, ek = _kor_i(extra)
+    if ef or en != 4 or len(epar) != 2 or ek != 1:
+        fel.append(f"noindex-rakning: grund + 1 noindex-sida ska ge 0 fel, 4 sidor, 2 par, 1 overhoppad - "
+                   f"gav {[k for k, _, _ in ef]}, {en} sidor, {len(epar)} par, {ek} overhoppade.")
+    # Exempel som ska godtas. Text i title/style/script ska INTE stanga head.
     godtas = [
+        ("text i title/style/script godtas", {"webbstudio.html": _grund()["webbstudio.html"].replace(
+            "<head>\n", "<head>\n<title>T</title><style>a{}</style><script>var x=1;</script>\n")}),
         ("html lang sv-SE godtas", {"webbstudio.html": _grund()["webbstudio.html"].replace(' lang="sv"', ' lang="sv-SE"')}),
         ("html lang en-GB godtas", {"studio.html": _grund()["studio.html"].replace(' lang="en"', ' lang="en-GB"')}),
     ]
@@ -362,7 +403,7 @@ def sjalvtest():
     otestade = set(KODER) - {k for _, _, k in exempel}
     for k in sorted(otestade):
         fel.append(f"felkoden {k} saknar exempel - den ar inte bevisad.")
-    print(f"sjalvtest: {len(fangade)}/{len(KODER)} feltyper fangade, {len(exempel)} trasiga exempel, {len(godtas)} som ska godtas, grunden ren: {'ja' if not g else 'NEJ'}")
+    print(f"sjalvtest: {len(fangade)}/{len(KODER)} feltyper fangade, {len(exempel)} trasiga exempel, {len(godtas)} som ska godtas, noindex-rakning {'ok' if ek == 1 else 'FEL'}, grunden ren: {'ja' if not g else 'NEJ'}")
     return fel
 
 
