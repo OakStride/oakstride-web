@@ -8,8 +8,14 @@ som da tyst ignorerar hela paret.
 
 Paren HARLEDS ur filernas egna <link rel="alternate" hreflang>, de raknas inte upp
 har. Regler, for varje indexerbar *.html i reporoten:
-  1. <html lang> ska vara sv eller en.
-  2. Exakt en <link rel="canonical">, och den ska vara sidans egen URL
+  1. <html lang> ska vara sv eller en. BESLUT 2026-12-03: en regionkod i
+     <html lang> godtas - "sv-SE" raknas som sv, "en-GB" som en (det ar samma
+     sprak, och Google laser inte <html lang> for hreflang). I hreflang-attributet
+     underkanns daremot regionkoder (regel 3): sajten riktar sig inte per land.
+  2. canonical och hreflang raknas bara i <head>. En sadan tagg efter <body> -
+     eller efter ett element som stanger head implicit - ar ett fel
+     (utanfor-head); Google laser dem inte dar.
+     Exakt en <link rel="canonical">, och den ska vara sidans egen URL
      (index.html -> https://oakstride.se/, x.html -> https://oakstride.se/x).
   3. Exakt en hreflang vardera for sv, en och x-default - inga andra varden, inga
      dubbletter.
@@ -57,6 +63,7 @@ KODER = {
     "inga-sidor": "inga *.html hittades",
     "inga-par": "inga sprakpar hittades",
     "lang-fel": "<html lang> saknas eller ar inte sv/en",
+    "utanfor-head": "canonical/hreflang star utanfor <head> och raknas inte",
     "canonical-fel": "canonical saknas, ar dubbel eller ar inte sidans egen URL",
     "hreflang-saknas": "hreflang for sv eller en saknas",
     "hreflang-okand": "hreflang med annat varde an sv/en/x-default",
@@ -78,26 +85,55 @@ def egen_url(fil):
     return BAS + "/" if namn == "index.html" else BAS + "/" + namn[:-len(".html")]
 
 
+# Element som far sta i <head>. Allt annat (och <body>) stanger head implicit,
+# precis som webblasarens parser gor - en <link> efter det ar i body och raknas
+# inte av Google.
+HEAD_ELEMENT = {"html", "head", "title", "base", "link", "meta", "style", "script", "noscript", "template"}
+
+
 class _Head(HTMLParser):
-    """Samlar <html lang>, canonical och hreflang. Taggar i kommentarer syns inte."""
+    """Samlar <html lang>, och canonical/hreflang som star i <head>.
+
+    Taggar i kommentarer syns inte. canonical/hreflang utanfor <head> samlas i
+    self.utanfor och blir fel (utanfor-head) - de raknas aldrig som giltiga.
+    """
 
     def __init__(self):
         super().__init__()
         self.lang = None
+        self.i_head = True  # head ar implicit oppen tills den stangs
         self.canonical = []
         self.alt = []  # lista, inte dict - annars skrivs dubbletter tyst over
+        self.utanfor = []
 
     def handle_starttag(self, tag, attrs):
         a = {k.lower(): (v or "").strip() for k, v in attrs}
         if tag == "html" and self.lang is None:
             self.lang = a.get("lang", "")
+        if tag not in HEAD_ELEMENT:
+            self.i_head = False
         if tag != "link":
             return
         rel = a.get("rel", "").lower().split()
+        traff = []
         if "canonical" in rel:
-            self.canonical.append(a.get("href", ""))
+            traff.append(("canonical", a.get("href", "")))
         if "alternate" in rel and "hreflang" in a:  # alternate utan hreflang = t.ex. RSS
-            self.alt.append((a["hreflang"].lower(), a.get("href", "")))
+            traff.append((a["hreflang"].lower(), a.get("href", "")))
+        for typ, href in traff:
+            if not self.i_head:
+                self.utanfor.append((typ, href))
+            elif typ == "canonical":
+                self.canonical.append(href)
+            else:
+                self.alt.append((typ, href))
+
+    def handle_startendtag(self, tag, attrs):
+        self.handle_starttag(tag, attrs)
+
+    def handle_endtag(self, tag):
+        if tag == "head":
+            self.i_head = False
 
 
 def las(fil):
@@ -107,17 +143,18 @@ def las(fil):
     p.feed(text)
     p.close()
     lang = (p.lang or "").lower().split("-")[0]
-    return {"lang": lang, "canonical": p.canonical, "alt": p.alt, "noindex": noindex_i(text)}
+    return {"lang": lang, "canonical": p.canonical, "alt": p.alt, "utanfor": p.utanfor,
+            "noindex": noindex_i(text)}
 
 
 def kontrollera(katalog):
-    """Returnerar (fel, rader, antal kontrollerade sidor, par). fel = [(kod, fil, text)]."""
+    """Returnerar (fel, rader, antal kontrollerade sidor, par, antal noindex). fel = [(kod, fil, text)]."""
     fel, rader = [], []
     bas = urlsplit(BAS)
     filer = sorted(os.path.basename(f) for f in glob.glob(os.path.join(katalog, "*.html")))
     if not filer:
         fel.append(("inga-sidor", ".", f"inga *.html i {katalog} - kontrollen provade ingenting."))
-        return fel, rader, 0, set()
+        return fel, rader, 0, set(), 0
 
     info = {f: las(os.path.join(katalog, f)) for f in filer}
     sidor = [f for f in filer if not info[f]["noindex"]]
@@ -129,6 +166,8 @@ def kontrollera(katalog):
     for f in sidor:
         i = info[f]
         egen = egen_url(f)
+        for typ, href in i["utanfor"]:
+            fel.append(("utanfor-head", f, f"{'canonical' if typ == 'canonical' else 'hreflang=' + chr(34) + typ + chr(34)} {href} star utanfor <head> och raknas inte."))
         if i["lang"] not in SPRAK:
             fel.append(("lang-fel", f, f"<html lang=\"{i['lang']}\"> - ska vara sv eller en."))
         if len(i["canonical"]) != 1:
@@ -208,7 +247,7 @@ def kontrollera(katalog):
 
     if not par:
         fel.append(("inga-par", ".", f"inga godkanda sprakpar bland {len(sidor)} indexerbara sidor - kontrollen provade ingenting."))
-    return fel, rader, len(sidor), par
+    return fel, rader, len(sidor), par, len(filer) - len(sidor)
 
 
 # ---------------------------------------------------------------- sjalvtest
@@ -243,6 +282,11 @@ def _exempel():
         ("tom katalog", "TOM", "inga-sidor"),
         ("alla sidor noindex", {k: v.replace("</head>", NI + "</head>") for k, v in _grund().items()}, "inga-par"),
         ("html lang saknas", {"webbstudio.html": _grund()["webbstudio.html"].replace(' lang="sv"', "")}, "lang-fel"),
+        ("hreflang i body", {"webbstudio.html": _grund()["webbstudio.html"].replace(
+            f'<link rel="alternate" hreflang="en" href="{st}">\n', "").replace(
+            "<body>", f'<body>\n<link rel="alternate" hreflang="en" href="{st}">\n')}, "utanfor-head"),
+        ("hreflang efter element som stanger head", {"webbstudio.html": _grund()["webbstudio.html"].replace(
+            "<head>\n", "<head>\n<div></div>\n")}, "utanfor-head"),
         ("canonical saknas", wb_med([("en", st), ("sv", wb), ("x-default", st)], canonical=""), "canonical-fel"),
         ("canonical pa www", wb_med([("en", st), ("sv", wb), ("x-default", st)],
                                     canonical="https://www.oakstride.se/webbstudio"), "canonical-fel"),
@@ -284,7 +328,7 @@ def _kor_i(filer):
 
 def sjalvtest():
     fel = []
-    g, _, n, par = _kor_i(_grund())
+    g, _, n, par, _ = _kor_i(_grund())
     if g or n != 4 or len(par) != 2:
         fel.append(f"grunden ska ge 0 fel, 4 sidor, 2 par - gav {len(g)} fel {[k for k, _, _ in g]}, {n} sidor, {len(par)} par.")
     fangade = set()
@@ -304,10 +348,21 @@ def sjalvtest():
             fangade.add(kod)
         else:
             fel.append(f"exempel '{namn}' skulle ge {kod}, gav {sorted(koder) or 'inga fel'}.")
+    # Exempel som SKA godtas - ett beslut ar inte bevisat forran det ar provat.
+    godtas = [
+        ("html lang sv-SE godtas", {"webbstudio.html": _grund()["webbstudio.html"].replace(' lang="sv"', ' lang="sv-SE"')}),
+        ("html lang en-GB godtas", {"studio.html": _grund()["studio.html"].replace(' lang="en"', ' lang="en-GB"')}),
+    ]
+    for namn, andr in godtas:
+        filer = _grund()
+        filer.update(andr)
+        koder = sorted({k for k, _, _ in _kor_i(filer)[0]})
+        if koder:
+            fel.append(f"exempel '{namn}' skulle ge inga fel, gav {koder}.")
     otestade = set(KODER) - {k for _, _, k in exempel}
     for k in sorted(otestade):
         fel.append(f"felkoden {k} saknar exempel - den ar inte bevisad.")
-    print(f"sjalvtest: {len(fangade)}/{len(KODER)} feltyper fangade, {len(exempel)} trasiga exempel, grunden ren: {'ja' if not g else 'NEJ'}")
+    print(f"sjalvtest: {len(fangade)}/{len(KODER)} feltyper fangade, {len(exempel)} trasiga exempel, {len(godtas)} som ska godtas, grunden ren: {'ja' if not g else 'NEJ'}")
     return fel
 
 
@@ -316,10 +371,10 @@ def main():
     for f in fel_sjalv:
         print(f"::error file=prov/prov-hreflang.py::sjalvtest: {f}")
 
-    fel, rader, n, par = kontrollera(".")
+    fel, rader, n, par, k = kontrollera(".")
     for r in rader:
         print(r)
-    print(f"kontrollerade {n} indexerbara sidor, {len(par)} sprakpar")
+    print(f"kontrollerade {n} indexerbara sidor, {len(par)} sprakpar, hoppade over {k} noindex-sidor")
     for kod, fil, text in fel:
         print(f"::error file={fil}::[{kod}] {text}")
     return 1 if (fel or fel_sjalv) else 0
