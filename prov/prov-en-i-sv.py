@@ -7,30 +7,45 @@ har inga egna tecken, sa signalen far i stallet vara SMAORDEN: en textbit som
 innehaller minst tva engelska funktionsord och fler engelska an svenska ar
 nastan aldrig svensk prosa.
 
-Vad som kontrolleras, i varje *.html i reporoten med <html lang="sv..."> (HARLEDD
-ur lang, inte uppraknad - en ny svensk sida tacks automatiskt):
+Ordet jamfors som det star, MED a/a/o. "an", "at" och "on" ar engelska; "än",
+"åt" och "ön" ar svenska och raknas inte som engelska (granskningsfynd web#48:
+en tidigare version normaliserade bort prickarna och fallde "Mer an halften gick
+at till drift").
+
+Vilka filer: varje *.html i reporoten OCH i undermappar (examples/ ar
+exempelsajter som visas for prospekt). Spraket HARLEDS ur <html lang>, sa en ny
+sida tacks automatiskt. lang lases skiftlagesokansligt och med eller utan
+citattecken. En fil vars <html lang> varken ar sv eller en ar ett FEL
+(lang-saknas) - annars hade den tyst hoppats over.
+
+Vad som kontrolleras i en svensk fil:
   - synlig text, uppdelad per blockelement (p, li, h1-h6, a, button, td ...),
   - attributen alt, title, aria-label och placeholder,
   - <meta> description, og:* och twitter:*.
 Text i <script>, <style> och HTML-kommentarer kontrolleras inte.
 
 Undantaget ar HTML-standardens eget: ett element med lang="en" (eller annat
-icke-svenskt sprak) ar engelska MED FLIT, och allt inuti det hoppas over. Det ar
-ratt satt att mata ut en engelsk kalltitel ocksa for skarmlasare, som annars
-laser den med svensk uttalsmodell. Inget ord- eller radundantag finns - samma
-beslut som i den svenska kontrollen 2026-12-02: ett undantag som slapper igenom
-en hel rad doljer verkliga traffar.
+icke-svenskt sprak) ar engelska MED FLIT, och allt inuti det hoppas over - utom
+det som i sin tur markerats lang="sv". Det ar ratt satt att mata ut en engelsk
+kalltitel ocksa for skarmlasare. Inget ord- eller radundantag finns - samma
+beslut som i den svenska kontrollen 2026-12-02.
+
+Ett lang-element som aldrig stangs skulle tysta resten av sidan. Darfor:
+<p> och <li> stangs implicit som i HTML, och ett icke-svenskt element som
+fortfarande ar oppet vid filslut ar ett FEL (lang-oavslutat). lang="" ar ett
+FEL (lang-tom): det betyder "okant sprak" och skulle annars tysta innehallet.
 
 Vad kontrollen INTE ser (det ar en heuristik, ingen oversattningsgranskning):
-  - en engelsk textbit med farre an tva funktionsord ("Book a call", "Read more"),
+  - en engelsk textbit med farre an tva funktionsord ("Book a call",
+    "I built an AI agent"),
   - engelska som blandats in i en i ovrigt svensk mening,
   - text som satts med JavaScript.
-Den ersatter alltsa ingen granskning - den fangar det vanligaste felet: ett helt
-stycke som kopierats fran den engelska sidan och glomts.
+Matt 2026-12-07: de atta engelska sidorna korda som om de vore svenska ger 82 %
+(248 av 303) fallda av textbitarna med minst sex ord; resten ar mest korta rubriker.
 
-Sjalvtestet kors forst, varje gang: det bygger trasiga exempel i en tmp-katalog
-och kraver att varje felkod fangas, och att exemplen som ska godtas godtas.
-Faller sjalvtestet faller hela kontrollen.
+Sjalvtestet kors forst, varje gang: trasiga exempel ska ge sin felkod, och
+exempel som ska godtas ska godtas - bada slagen ar valda sa att de faller om
+en bestamd del av koden tas bort (mutationerna fran granskningen av web#48).
 
 Kors fran reporoten: python3 prov/prov-en-i-sv.py
 """
@@ -43,34 +58,42 @@ from html.parser import HTMLParser
 
 sys.dont_write_bytecode = True
 
-# Funktionsord som inte ocksa ar vanliga svenska ord eller forkortningar.
-# Medvetet UTELAMNADE: "it" (IT-chef), "in" (kliv in), "be" (be om), "for" (= normaliserat "för"), "a" (enstaka
-# bokstav i listor), "i" (svenska), "man" (svenska).
-EN = frozenset("""the and of to with your our is are we you that this on will
-what how who not an from by they their have has or at as does can""".split())
-SV = frozenset("""och att det for som med ar vi du pa en ett av till har kan inte
-den de om sa vad hur vem eller men ni er var vara din sig ska nar""".split())
-# SV star utan aao for att jamforas efter normalisering (se ord()).
+# Engelska funktionsord som inte ocksa ar svenska ord. Medvetet UTELAMNADE:
+# "it" (IT-chef), "in" (kliv in), "be" (be om), "a" (bokstav i listor),
+# "i" och "man" (svenska), "by" och "is" (by, is - svenska substantiv).
+EN = frozenset("""the and of to with your our are we you for that this on will
+what how who not an from they their have has or at as does can""".split())
+SV = frozenset("""och att det för som med är vi du på en ett av till har kan inte
+den de om så vad hur vem eller men ni er vår våra din sig ska när än åt""".split())
 
 BLOCK = frozenset("""p li h1 h2 h3 h4 h5 h6 td th dt dd title button a label
 summary blockquote figcaption div section article header footer nav main aside
 span option legend caption""".split())
 VOID = frozenset("""area base br col embed hr img input link meta source track
 wbr""".split())
+# Taggar som stanger ett oppet <p> implicit (HTML-standarden, forkortad).
+STANGER_P = frozenset("""address article aside blockquote details div dl fieldset
+figcaption figure footer form h1 h2 h3 h4 h5 h6 header hr main menu nav ol p pre
+section table ul""".split())
+VALFRITT_SLUT = frozenset("""p li dt dd option optgroup td th tr tbody thead tfoot
+colgroup rt rp""".split())
 ATTR = ("alt", "title", "aria-label", "placeholder")
 
 KODER = {
     "en-text": "synlig text ser engelsk ut",
     "en-attr": "ett attribut (alt/title/aria-label/placeholder) ser engelskt ut",
     "en-meta": "en meta-beskrivning ser engelsk ut",
+    "lang-saknas": "<html lang> ar varken sv eller en - filen kontrolleras inte",
+    "lang-oavslutat": "ett element med icke-svenskt lang stangs aldrig - resten av sidan kontrolleras inte",
+    "lang-tom": 'lang="" (okant sprak) tystar kontrollen for elementets innehall',
     "inga-sidor": "inga svenska filer hittades - kontrollen provade ingenting",
 }
 
-_NORM = str.maketrans("åäöÅÄÖé", "aaoAAOe")
+HTML_LANG = re.compile(r"""<html\b[^>]*?\slang\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))""", re.I)
 
 
 def ord_i(text):
-    return re.findall(r"[a-z']+", text.translate(_NORM).lower())
+    return re.findall(r"[a-zåäöé']+", text.lower())
 
 
 def ser_engelsk_ut(text):
@@ -80,20 +103,21 @@ def ser_engelsk_ut(text):
     return e >= 2 and e > s, e, s
 
 
-def _svensk(lang):
-    return (lang or "").lower().split("-")[0] == "sv"
+def _bas(lang):
+    return (lang or "").strip().lower().split("-")[0]
 
 
 class _Text(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
-        self.stack = []          # [(tag, ar_svensk)]
+        self.stack = []          # [(tag, ar_svensk eller None, rad)]
         self.skip = 0            # inne i script/style
         self.buf, self.rad = [], None
         self.bitar = []          # [(kod, rad, text)]
+        self.fel = []            # [(kod, rad, text)] - strukturfel
 
     def _svenskt_har(self):
-        for _, sv in reversed(self.stack):
+        for _, sv, _ in reversed(self.stack):
             if sv is not None:
                 return sv
         return True
@@ -104,34 +128,63 @@ class _Text(HTMLParser):
             self.bitar.append(("en-text", self.rad, t))
         self.buf, self.rad = [], None
 
-    def handle_starttag(self, tag, attrs):
+    def _stang_till(self, i, implicit=()):
+        # Element som stangs av nagot annat an sin egen sluttagg: tillatet bara
+        # for taggar med valfri sluttagg. Ett <div lang="en"> som stangs av
+        # </body> har tystat allt dit - det ar felet lang-oavslutat.
+        for tag, sv, rad in self.stack[i:]:
+            if (tag, sv, rad) in implicit:
+                continue
+            if sv is False and tag not in VALFRITT_SLUT:
+                self.fel.append(("lang-oavslutat", rad, f"<{tag}> med icke-svenskt lang stangs aldrig med </{tag}>"))
+        del self.stack[i:]
+
+    def _implicit(self, tag):
+        if tag in STANGER_P:
+            for i in range(len(self.stack) - 1, -1, -1):
+                if self.stack[i][0] == "p":
+                    del self.stack[i:]
+                    break
+                if self.stack[i][0] in ("div", "section", "article", "main", "body", "td", "li", "blockquote"):
+                    break
+        if tag == "li":
+            for i in range(len(self.stack) - 1, -1, -1):
+                if self.stack[i][0] == "li":
+                    del self.stack[i:]
+                    break
+                if self.stack[i][0] in ("ul", "ol", "menu"):
+                    break
+
+    def handle_starttag(self, tag, attrs, sjalvstangd=False):
         a = dict(attrs)
         if tag in BLOCK or tag == "br":
             self._flush()
+        self._implicit(tag)
+        rad = self.getpos()[0]
         egen = None
         if "lang" in a:
-            egen = _svensk(a["lang"])
-        if tag not in VOID:
-            self.stack.append((tag, egen))
-        if tag in ("script", "style"):
+            if not (a["lang"] or "").strip():
+                self.fel.append(("lang-tom", rad, f"<{tag} lang=\"\">"))
+            else:
+                egen = _bas(a["lang"]) == "sv"
+        if tag not in VOID and not sjalvstangd:
+            self.stack.append((tag, egen, rad))
+        if tag in ("script", "style") and not sjalvstangd:
             self.skip += 1
         sv = egen if egen is not None else self._svenskt_har()
         if not sv:
             return
-        rad = self.getpos()[0]
         for k in ATTR:
             if a.get(k):
                 self.bitar.append(("en-attr", rad, f'{k}="{a[k]}"'))
         if tag == "meta" and a.get("content"):
             namn = (a.get("name") or "").lower()
             prop = (a.get("property") or "").lower()
-            if namn in ("description",) or namn.startswith("twitter:") or prop.startswith("og:"):
+            if namn == "description" or namn.startswith("twitter:") or prop.startswith("og:"):
                 self.bitar.append(("en-meta", rad, a["content"]))
 
     def handle_startendtag(self, tag, attrs):
-        self.handle_starttag(tag, attrs)
-        if tag not in VOID and self.stack and self.stack[-1][0] == tag:
-            self.stack.pop()
+        self.handle_starttag(tag, attrs, sjalvstangd=True)
 
     def handle_endtag(self, tag):
         if tag in BLOCK:
@@ -141,55 +194,72 @@ class _Text(HTMLParser):
         # Pop till matchande tagg; en stangtagg utan oppning ignoreras.
         for i in range(len(self.stack) - 1, -1, -1):
             if self.stack[i][0] == tag:
-                del self.stack[i:]
+                self._stang_till(i, implicit=(self.stack[i],))
                 break
 
     def handle_data(self, data):
-        if self.skip or not self._svenskt_har():
+        if self.skip:
+            return
+        if not self._svenskt_har():
             # Text i ett engelskt element bryter en svensk bit i tva delar,
             # sa att svensk text fore och efter inte klistras ihop.
-            if not self.skip:
-                self._flush()
+            self._flush()
             return
         if data.strip():
             if self.rad is None:
                 self.rad = self.getpos()[0]
             self.buf.append(data)
 
+    def avsluta(self):
+        self.close()
+        self._flush()
+        self._stang_till(0)
 
-def svenska_filer(katalog):
-    ut = []
-    for f in sorted(glob.glob(os.path.join(katalog, "*.html"))):
-        with open(f, encoding="utf-8") as h:
-            text = h.read()
-        m = re.search(r'<html[^>]*\slang="([^"]*)"', text)
-        if m and _svensk(m.group(1)):
-            ut.append((f, text))
-    return ut
+
+def html_lang(text):
+    m = HTML_LANG.search(text)
+    if not m:
+        return None
+    return _bas(next(g for g in m.groups() if g is not None))
+
+
+def filer_i(katalog):
+    return sorted(glob.glob(os.path.join(katalog, "**", "*.html"), recursive=True))
 
 
 def kontrollera(katalog):
-    """Returnerar (fel, antal kontrollerade filer). fel = [(kod, fil, rad, text)]."""
-    fel = []
-    filer = svenska_filer(katalog)
-    if not filer:
-        return [("inga-sidor", katalog, 0, KODER["inga-sidor"])], 0
-    for f, text in filer:
+    """Returnerar (fel, antal svenska filer, antal engelska filer). fel = [(kod, fil, rad, text)]."""
+    fel, nsv, nen = [], 0, 0
+    for f in filer_i(katalog):
+        namn = os.path.relpath(f, katalog).replace(os.sep, "/")
+        with open(f, encoding="utf-8-sig") as h:
+            text = h.read()
+        lang = html_lang(text)
+        if lang == "en":
+            nen += 1
+            continue
+        if lang != "sv":
+            fel.append(("lang-saknas", namn, 1, f"{KODER['lang-saknas']} (last: {lang!r})"))
+            continue
+        nsv += 1
         p = _Text()
         p.feed(text)
-        p.close()
-        p._flush()
+        p.avsluta()
+        for kod, rad, bit in p.fel:
+            fel.append((kod, namn, rad, f"{KODER[kod]}: {bit}"))
         for kod, rad, bit in p.bitar:
             eng, e, s = ser_engelsk_ut(bit)
             if eng:
-                fel.append((kod, os.path.basename(f), rad, f"{KODER[kod]} (en={e}, sv={s}): {bit[:140]}"))
-    return fel, len(filer)
+                fel.append((kod, namn, rad, f"{KODER[kod]} (en={e}, sv={s}): {bit[:140]}"))
+    if nsv == 0:
+        fel.append(("inga-sidor", katalog, 0, KODER["inga-sidor"]))
+    return fel, nsv, nen
 
 
 # ---------------------------------------------------------------- sjalvtest
 
-def _sida(body, head=""):
-    return ('<!DOCTYPE html>\n<html lang="sv">\n<head>\n<meta charset="utf-8">\n'
+def _sida(body, head="", html='<html lang="sv">'):
+    return (f'<!DOCTYPE html>\n{html}\n<head>\n<meta charset="utf-8">\n'
             '<title>Vi hjälper er med IT-ledning</title>\n'
             '<meta name="description" content="OakStride hjälper företag att styra sin IT och sina AI-agenter.">\n'
             f'{head}</head>\n<body>\n{body}\n</body>\n</html>\n')
@@ -199,63 +269,97 @@ GRUND_BODY = ('<h1>Bygg en AI-agent först</h1>\n'
               '<p>Det är svårt att veta vem som äger besluten när en agent tar över ett arbetsmoment.</p>\n'
               '<img src="x.jpg" alt="En robot som sorterar post">\n'
               '<p>Vi använder Microsoft Copilot Studio och Power Automate.</p>\n')
+ENG = "The best way for you and your team to start."
 
 
 def _exempel():
+    # Varje exempel ar valt sa att det faller om en bestamd del av koden tas bort;
+    # delen star inom hakparentes.
+    s = lambda body, head="", html='<html lang="sv">': {"sv.html": _sida(GRUND_BODY + body, head, html)}
     return [
-        ("engelskt stycke", {"sv.html": _sida(GRUND_BODY + "<p>The best way for you and your team to start.</p>")}, "en-text"),
-        ("engelska med inbaddade taggar", {"sv.html": _sida(GRUND_BODY + "<p>The <b>best</b> way to <a href='#'>do it</a> for your team.</p>")}, "en-text"),
-        ("engelsk alt", {"sv.html": _sida(GRUND_BODY + '<img src="y.jpg" alt="A robot sorting the mail for you">')}, "en-attr"),
-        ("engelsk aria-label", {"sv.html": _sida(GRUND_BODY + '<button aria-label="Open the menu for your account">x</button>')}, "en-attr"),
-        ("engelsk meta description", {"sv.html": _sida(GRUND_BODY, '<meta property="og:description" content="We help you run your IT and your agents.">\n')}, "en-meta"),
-        ("engelska efter ett stangt lang=en", {"sv.html": _sida(GRUND_BODY + '<p><span lang="en">Quote</span> The best way for you and your team.</p>')}, "en-text"),
+        ("engelskt stycke", s(f"<p>{ENG}</p>"), "en-text"),
+        ("engelska med inbaddade taggar", s("<p>The <b>best</b> way to <i>do it</i> for your team.</p>"), "en-text"),
         ("engelsk title", {"sv.html": _sida(GRUND_BODY).replace("Vi hjälper er med IT-ledning", "We help you with the IT")}, "en-text"),
-        ("inga svenska filer", "TOM", "inga-sidor"),
+        ("engelska med 'for' [for i EN, ingen normalisering]", s("<p>Made for teams who care for details.</p>"), "en-text"),
+        ("svensk text fore lang=en klistras inte ihop med engelska efter [flush i handle_data]",
+         s(f'<p>Vi och du och det är <q lang="en">Q</q> {ENG}</p>'), "en-text"),
+        ("lang=sv inuti lang=en kontrolleras [_svenskt_har tar narmaste lang]",
+         s(f'<div lang="en"><p lang="sv">{ENG}</p></div>'), "en-text"),
+        ("engelska efter ett stangt lang=en [pop i handle_endtag]",
+         s(f'<p><span lang="en">Quote</span> {ENG}</p>'), "en-text"),
+        ("sjalvstangt lang=en tystar inte [handle_startendtag]",
+         s(f'<p><span lang="en"/> {ENG}</p>'), "en-text"),
+        ("lanktext ar en egen bit [a i BLOCK]",
+         s('<p>Vi och du och det är som vi och <a href="#">the best way to do it with your team</a></p>'), "en-text"),
+        ("implicit stangt p med lang=en [_implicit]",
+         s(f'<main><p lang="en">Quote<p>{ENG}</p></main>'), "en-text"),
+        ("implicit stangt li med lang=en [_implicit]",
+         s(f'<ul><li lang="en">Quote<li>{ENG}</li></ul>'), "en-text"),
+        ("engelsk alt", s('<img src="y.jpg" alt="A robot sorting the mail for you">'), "en-attr"),
+        ("engelsk aria-label", s('<button aria-label="Open the menu for your account">x</button>'), "en-attr"),
+        ("engelsk placeholder", s('<input placeholder="Write your name and the company you work for">'), "en-attr"),
+        ("engelsk og:description", s("", '<meta property="og:description" content="We help you run your IT and your agents.">\n'), "en-meta"),
+        ("engelsk twitter:title", s("", '<meta name="twitter:title" content="What we do for you and your team">\n'), "en-meta"),
+        ("html utan lang", s("", "", "<html>"), "lang-saknas"),
+        ("html med annat sprak", s("", "", '<html lang="de">'), "lang-saknas"),
+        ("lang=en som aldrig stangs", s(f'<div lang="en"><p>{ENG}</p>'), "lang-oavslutat"),
+        ("lang tomt", s(f'<div lang="">{ENG}</div>'), "lang-tom"),
+        ("inga svenska filer", {"en.html": _sida(f"<p>{ENG}</p>", html='<html lang="en">')}, "inga-sidor"),
     ]
 
 
 def _godtas():
+    s = lambda body, html='<html lang="sv">': _sida(GRUND_BODY + body, html=html)
     return [
-        ("kalltitel med lang=en", _sida(GRUND_BODY + '<p>Källa: <a lang="en" href="#">What CIOs use to build an agentic enterprise</a>, CIO.com.</p>')),
-        ("engelska i script/style/kommentar", _sida(GRUND_BODY + '<script>// the best way to do it for you\nvar x = "and the";</script>'
-                                                    '<style>/* the header for the page and the menu */</style><!-- this is for the team and you -->')),
-        ("engelskt block med lang=en", _sida(GRUND_BODY + '<blockquote lang="en"><p>We are the team that you can trust with your IT.</p></blockquote>')),
-        ("svensk text inne i lang=en igen", _sida(GRUND_BODY + '<div lang="en"><p lang="sv">Vi hjälper dig att komma igång.</p></div>')),
-        ("engelsk fil hoppas over", '<!DOCTYPE html><html lang="en"><body><p>The best way for you and your team.</p></body></html>'),
+        ("svenska med än och åt [prickarna jamfors]", s("<h3>Mer än hälften gick åt till drift</h3>")),
+        ("svenska med ön, by och is", s("<h3>Is på sjön och by vid ån</h3>")),
+        ("blandat med fler svenska ord [e > s]", s("<p>Vi kör Teams and the cloud, och det är vi som äger det.</p>")),
+        ("kalltitel med lang=en", s('<p>Källa: <a lang="en" href="#">What CIOs use to build an agentic enterprise</a>, CIO.com.</p>')),
+        ("engelska i script/style/kommentar", s('<script>// the best way to do it for you\nvar x = "and the";</script>'
+                                               '<style>/* the header for the page and the menu */</style><!-- this is for the team and you -->')),
+        ("engelskt block med lang=en", s('<blockquote lang="en"><p>We are the team that you can trust with your IT.</p></blockquote>')),
+        ("attribut i lang=en-element [if not sv: return]", s('<img lang="en" src="z.jpg" alt="A robot sorting the mail for you">')),
+        ("lang-varianter: enkla citat", s("", "<html lang='sv'>")),
+        ("lang-varianter: versaler och utan citat", s("", "<HTML LANG=sv-SE>")),
     ]
 
 
 def _kor_i(filer):
     with tempfile.TemporaryDirectory() as d:
         for namn, text in filer.items():
-            with open(os.path.join(d, namn), "w", encoding="utf-8") as f:
+            p = os.path.join(d, namn)
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, "w", encoding="utf-8") as f:
                 f.write(text)
         return kontrollera(d)
 
 
 def sjalvtest():
     fel = []
-    g, n = _kor_i({"sv.html": _sida(GRUND_BODY)})
+    g, n, _ = _kor_i({"sv.html": _sida(GRUND_BODY)})
     if g or n != 1:
         fel.append(f"grunden ska ge 0 fel och 1 fil - gav {[k for k, *_ in g]}, {n} filer.")
+    # Undermappar raknas: en fil i examples/x/ ska kontrolleras.
+    u, un, _ = _kor_i({"sv.html": _sida(GRUND_BODY), "examples/x/index.html": _sida(f"<p>{ENG}</p>")})
+    if un != 2 or not any(f == "examples/x/index.html" for _, f, _, _ in u):
+        fel.append(f"undermapp: examples/x/index.html ska kontrolleras och fallas - gav {un} filer, {[(k, f) for k, f, *_ in u]}.")
     fangade = set()
     exempel = _exempel()
     for namn, filer, kod in exempel:
-        koder = {k for k, *_ in _kor_i({} if filer == "TOM" else filer)[0]}
+        koder = {k for k, *_ in _kor_i(filer)[0]}
         if kod in koder:
             fangade.add(kod)
         else:
             fel.append(f"exempel '{namn}' skulle ge {kod}, gav {sorted(koder) or 'inga fel'}.")
     godtas = _godtas()
     for namn, text in godtas:
-        # Den engelska filen ensam ger inga-sidor; lagg grunden bredvid.
-        koder = sorted({k for k, *_ in _kor_i({"sv.html": _sida(GRUND_BODY), "x.html": text})[0]})
+        koder = sorted({k for k, *_ in _kor_i({"sv.html": text})[0]})
         if koder:
             fel.append(f"exempel '{namn}' skulle ge inga fel, gav {koder}.")
     for k in sorted(set(KODER) - {k for _, _, k in exempel}):
         fel.append(f"felkoden {k} saknar exempel - den ar inte bevisad.")
     print(f"sjalvtest: {len(fangade)}/{len(KODER)} feltyper fangade, {len(exempel)} trasiga exempel, "
-          f"{len(godtas)} som ska godtas, grunden ren: {'ja' if not g else 'NEJ'}")
+          f"{len(godtas)} som ska godtas, undermapp {'ok' if un == 2 else 'FEL'}, grunden ren: {'ja' if not g else 'NEJ'}")
     return fel
 
 
@@ -263,8 +367,8 @@ def main():
     fel_sjalv = sjalvtest()
     for f in fel_sjalv:
         print(f"::error file=prov/prov-en-i-sv.py::sjalvtest: {f}")
-    fel, n = kontrollera(".")
-    print(f"kontrollerade {n} svenska filer")
+    fel, nsv, nen = kontrollera(".")
+    print(f"kontrollerade {nsv} svenska filer, hoppade over {nen} engelska (alla *.html, aven undermappar)")
     for kod, fil, rad, text in fel:
         print(f"::error file={fil},line={rad}::[{kod}] {text}")
     return 1 if (fel or fel_sjalv) else 0
