@@ -186,7 +186,9 @@ class _Text(HTMLParser):
         self._implicit(tag)
         rad = self.getpos()[0]
         egen = None
-        if "lang" in a:
+        # Sidans sprak avgors av _HtmlLang (forsta <html>). En webblasare later
+        # en senare <html lang> bli utan verkan, sa den far inte oppna ett scope.
+        if "lang" in a and tag != "html":
             if not (a["lang"] or "").strip():
                 self.fel.append(("lang-tom", rad, f"<{tag} lang=\"\">"))
             else:
@@ -344,6 +346,8 @@ def _exempel():
          s(f'<p lang="en">Q<dialog>{ENG}</dialog>'), "en-text"),
         ("html lang i kommentar fore den riktiga [_HtmlLang]",
          {"sv.html": '<!-- <html lang="en"> -->' + _sida(GRUND_BODY + f"<p>{ENG}</p>")}, "en-text"),
+        ("en andra <html lang=en> andrar inte sidans sprak [_HtmlLang forsta]",
+         s(f'<html lang="en"><p>{ENG}</p>'), "en-text"),
         ("engelsk alt", s('<img src="y.jpg" alt="A robot sorting the mail for you">'), "en-attr"),
         ("engelsk aria-label", s('<button aria-label="Open the menu for your account">x</button>'), "en-attr"),
         ("engelsk placeholder", s('<input placeholder="Write your name and the company you work for">'), "en-attr"),
@@ -373,6 +377,10 @@ def _godtas():
         ("p med lang=en stangs av foralderns sluttagg [VALFRITT_SLUT]", s('<div><p lang="en">Quote</div>')),
         ("li med lang=en stangs av listans sluttagg [VALFRITT_SLUT]", s('<ul><li lang="en">Q</ul>')),
         ("td med lang=en stangs av tabellens sluttagg [VALFRITT_SLUT]", s('<table><tr><td lang="en">Quote</table>')),
+        ("inre li stanger inte yttre li med lang=en [IMPLICIT-grans]",
+         s(f'<ul><li lang="en">Q<ul><li>{ENG}</ul></ul>')),
+        ("inre td stanger inte yttre td med lang=en [IMPLICIT-grans]",
+         s(f'<table><tr><td lang="en">Q<table><tr><td>{ENG}</table></table>')),
         ("<html lang=en> i ett script ar inte sidans sprak [_HtmlLang]",
          s('<script>var t = "<html lang=en>";</script>')),
         ("lang-varianter: enkla citat", s("", "<html lang='sv'>")),
