@@ -14,8 +14,9 @@ at till drift").
 
 Vilka filer: varje *.html i reporoten OCH i undermappar (examples/ ar
 exempelsajter som visas for prospekt). Spraket HARLEDS ur <html lang>, sa en ny
-sida tacks automatiskt. lang lases skiftlagesokansligt och med eller utan
-citattecken. En fil vars <html lang> varken ar sv eller en ar ett FEL
+sida tacks automatiskt. lang lases med en HTML-parser ur den forsta verkliga
+<html>-taggen (inte ur en kommentar eller ett script), skiftlagesokansligt och
+med eller utan citattecken. En fil vars <html lang> varken ar sv eller en ar ett FEL
 (lang-saknas) - annars hade den tyst hoppats over.
 
 Vad som kontrolleras i en svensk fil:
@@ -74,7 +75,23 @@ wbr""".split())
 # Taggar som stanger ett oppet <p> implicit (HTML-standarden, forkortad).
 STANGER_P = frozenset("""address article aside blockquote details div dl fieldset
 figcaption figure footer form h1 h2 h3 h4 h5 h6 header hr main menu nav ol p pre
-section table ul""".split())
+section table ul dialog search hgroup center listing xmp""".split())
+# Ovriga implicita stangningar: tagg -> (vad den stanger, granser den inte gar forbi).
+IMPLICIT = {
+    "li": ({"li"}, {"ul", "ol", "menu"}),
+    "dt": ({"dt", "dd"}, {"dl"}),
+    "dd": ({"dt", "dd"}, {"dl"}),
+    "td": ({"td", "th"}, {"tr", "table"}),
+    "th": ({"td", "th"}, {"tr", "table"}),
+    "tr": ({"tr", "td", "th"}, {"table", "tbody", "thead", "tfoot"}),
+    "tbody": ({"tbody", "thead", "tfoot", "tr", "td", "th"}, {"table"}),
+    "thead": ({"tbody", "thead", "tfoot", "tr", "td", "th"}, {"table"}),
+    "tfoot": ({"tbody", "thead", "tfoot", "tr", "td", "th"}, {"table"}),
+    "option": ({"option"}, {"select", "datalist", "optgroup"}),
+    "optgroup": ({"option", "optgroup"}, {"select"}),
+    "rt": ({"rt", "rp"}, {"ruby"}),
+    "rp": ({"rt", "rp"}, {"ruby"}),
+}
 VALFRITT_SLUT = frozenset("""p li dt dd option optgroup td th tr tbody thead tfoot
 colgroup rt rp""".split())
 ATTR = ("alt", "title", "aria-label", "placeholder")
@@ -89,7 +106,6 @@ KODER = {
     "inga-sidor": "inga svenska filer hittades - kontrollen provade ingenting",
 }
 
-HTML_LANG = re.compile(r"""<html\b[^>]*?\slang\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))""", re.I)
 
 
 def ord_i(text):
@@ -147,12 +163,20 @@ class _Text(HTMLParser):
                     break
                 if self.stack[i][0] in ("div", "section", "article", "main", "body", "td", "li", "blockquote"):
                     break
-        if tag == "li":
+        if tag in IMPLICIT:
+            stanger, grans = IMPLICIT[tag]
             for i in range(len(self.stack) - 1, -1, -1):
-                if self.stack[i][0] == "li":
-                    del self.stack[i:]
+                if self.stack[i][0] in grans:
                     break
-                if self.stack[i][0] in ("ul", "ol", "menu"):
+                if self.stack[i][0] in stanger:
+                    # Ytterst forst: <tr> stanger en oppen <td> och dess <tr>.
+                    j = i
+                    for k in range(i - 1, -1, -1):
+                        if self.stack[k][0] in grans:
+                            break
+                        if self.stack[k][0] in stanger:
+                            j = k
+                    del self.stack[j:]
                     break
 
     def handle_starttag(self, tag, attrs, sjalvstangd=False):
@@ -216,11 +240,24 @@ class _Text(HTMLParser):
         self._stang_till(0)
 
 
+class _HtmlLang(HTMLParser):
+    """Laser lang fran den forsta VERKLIGA <html>-taggen - en <html lang> i en
+    kommentar eller ett script ar inte sidans sprak (granskningsfynd web#48)."""
+    def __init__(self):
+        super().__init__()
+        self.lang = self.funnen = None
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "html" and not self.funnen:
+            self.funnen = True
+            self.lang = dict(attrs).get("lang")
+
+
 def html_lang(text):
-    m = HTML_LANG.search(text)
-    if not m:
-        return None
-    return _bas(next(g for g in m.groups() if g is not None))
+    p = _HtmlLang()
+    p.feed(text)
+    p.close()
+    return _bas(p.lang) if p.lang else None
 
 
 def filer_i(katalog):
@@ -295,6 +332,18 @@ def _exempel():
          s(f'<main><p lang="en">Quote<p>{ENG}</p></main>'), "en-text"),
         ("implicit stangt li med lang=en [_implicit]",
          s(f'<ul><li lang="en">Quote<li>{ENG}</li></ul>'), "en-text"),
+        ("implicit stangd td med lang=en [IMPLICIT]",
+         s(f'<table><tr><td lang="en">Quote<td>{ENG}</table>'), "en-text"),
+        ("implicit stangd tr med lang=en [IMPLICIT]",
+         s(f'<table><tr lang="en"><td>Quote<tr><td>{ENG}</table>'), "en-text"),
+        ("implicit stangd dt med lang=en [IMPLICIT]",
+         s(f'<dl><dt lang="en">Q<dd>{ENG}</dl>'), "en-text"),
+        ("implicit stangd option med lang=en [IMPLICIT]",
+         s(f'<select><option lang="en">Q<option>{ENG}</select>'), "en-text"),
+        ("p stangs av dialog [STANGER_P]",
+         s(f'<p lang="en">Q<dialog>{ENG}</dialog>'), "en-text"),
+        ("html lang i kommentar fore den riktiga [_HtmlLang]",
+         {"sv.html": '<!-- <html lang="en"> -->' + _sida(GRUND_BODY + f"<p>{ENG}</p>")}, "en-text"),
         ("engelsk alt", s('<img src="y.jpg" alt="A robot sorting the mail for you">'), "en-attr"),
         ("engelsk aria-label", s('<button aria-label="Open the menu for your account">x</button>'), "en-attr"),
         ("engelsk placeholder", s('<input placeholder="Write your name and the company you work for">'), "en-attr"),
@@ -303,6 +352,8 @@ def _exempel():
         ("html utan lang", s("", "", "<html>"), "lang-saknas"),
         ("html med annat sprak", s("", "", '<html lang="de">'), "lang-saknas"),
         ("lang=en som aldrig stangs", s(f'<div lang="en"><p>{ENG}</p>'), "lang-oavslutat"),
+        ("lang=en oppen vid filslut [avsluta]",
+         {"sv.html": '<!DOCTYPE html><html lang="sv"><body><p>Vi är här.</p><div lang="en">Q'}, "lang-oavslutat"),
         ("lang tomt", s(f'<div lang="">{ENG}</div>'), "lang-tom"),
         ("inga svenska filer", {"en.html": _sida(f"<p>{ENG}</p>", html='<html lang="en">')}, "inga-sidor"),
     ]
@@ -319,6 +370,11 @@ def _godtas():
                                                '<style>/* the header for the page and the menu */</style><!-- this is for the team and you -->')),
         ("engelskt block med lang=en", s('<blockquote lang="en"><p>We are the team that you can trust with your IT.</p></blockquote>')),
         ("attribut i lang=en-element [if not sv: return]", s('<img lang="en" src="z.jpg" alt="A robot sorting the mail for you">')),
+        ("p med lang=en stangs av foralderns sluttagg [VALFRITT_SLUT]", s('<div><p lang="en">Quote</div>')),
+        ("li med lang=en stangs av listans sluttagg [VALFRITT_SLUT]", s('<ul><li lang="en">Q</ul>')),
+        ("td med lang=en stangs av tabellens sluttagg [VALFRITT_SLUT]", s('<table><tr><td lang="en">Quote</table>')),
+        ("<html lang=en> i ett script ar inte sidans sprak [_HtmlLang]",
+         s('<script>var t = "<html lang=en>";</script>')),
         ("lang-varianter: enkla citat", s("", "<html lang='sv'>")),
         ("lang-varianter: versaler och utan citat", s("", "<HTML LANG=sv-SE>")),
     ]
