@@ -51,4 +51,34 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://oakstride.se/copilot-agents"/>
     <xhtml:link rel="alternate" hreflang="sv" href="https://oakstride.se/copilot-agenter"/>
   </url>
+  <url>
+    <loc>https://oakstride.se/insights</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oakstride.se/insights"/>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://oakstride.se/insikter"/>
+  </url>
+  <url>
+    <loc>https://oakstride.se/insikter</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oakstride.se/insights"/>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://oakstride.se/insikter"/>
+  </url>
+  <url>
+    <loc>https://oakstride.se/insights-build-one-ai-agent-first</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oakstride.se/insights-build-one-ai-agent-first"/>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://oakstride.se/insikter-bygg-en-ai-agent-forst"/>
+  </url>
+  <url>
+    <loc>https://oakstride.se/insikter-bygg-en-ai-agent-forst</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oakstride.se/insights-build-one-ai-agent-first"/>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://oakstride.se/insikter-bygg-en-ai-agent-forst"/>
+  </url>
+  <url>
+    <loc>https://oakstride.se/insights-name-who-can-switch-it-off</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oakstride.se/insights-name-who-can-switch-it-off"/>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://oakstride.se/insikter-namnge-den-som-kan-stanga-av"/>
+  </url>
+  <url>
+    <loc>https://oakstride.se/insikter-namnge-den-som-kan-stanga-av</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oakstride.se/insights-name-who-can-switch-it-off"/>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://oakstride.se/insikter-namnge-den-som-kan-stanga-av"/>
+  </url>
 </urlset>
