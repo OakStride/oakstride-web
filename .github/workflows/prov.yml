@@ -179,9 +179,19 @@ jobs:
       - name: hreflang-par
         run: python3 prov/prov-hreflang.py
 
+      # Spegelbilden av "Svensk text i engelska filer": ett engelskt stycke som
+      # kopierats in i en svensk sida och glomts. Engelska har inga egna tecken,
+      # sa signalen ar smaorden. Avsiktlig engelska markeras med lang="en".
+      # !cancelled(): ett fall i ett tidigare steg ska inte dolja detta resultat,
+      # och ett fall har (en heuristik) ska inte dolja analytics-steget nedan.
+      - name: Engelsk text i svenska filer
+        if: ${{ !cancelled() }}
+        run: python3 prov/prov-en-i-sv.py
+
       # En sida som saknar analytics-taggen far ingen samtyckesbanner heller - dar
       # skulle en framtida annonstagg kunna hamna utanfor grinden.
       - name: Alla sidor ska bara oak-analytics
+        if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
           fel=0
