@@ -172,6 +172,13 @@ jobs:
       - name: Sitemap mot filer
         run: python3 prov/prov-sitemap.py
 
+      # Sprakparen pekade pa varandra bara for att nagon kom ihag det. En kopierad
+      # sida med kvarglomd hreflang, eller en sida som inte pekar tillbaka, syns
+      # bara for Google - som da tyst ignorerar paret. Paren harleds ur filerna,
+      # och skriptet bevisar med ett sjalvtest att varje feltyp fangas.
+      - name: hreflang-par
+        run: python3 prov/prov-hreflang.py
+
       # En sida som saknar analytics-taggen far ingen samtyckesbanner heller - dar
       # skulle en framtida annonstagg kunna hamna utanfor grinden.
       - name: Alla sidor ska bara oak-analytics
