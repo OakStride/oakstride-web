@@ -81,4 +81,14 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://oakstride.se/insights-name-who-can-switch-it-off"/>
     <xhtml:link rel="alternate" hreflang="sv" href="https://oakstride.se/insikter-namnge-den-som-kan-stanga-av"/>
   </url>
+  <url>
+    <loc>https://oakstride.se/insights-no-delivery-date-without-decision-owners</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oakstride.se/insights-no-delivery-date-without-decision-owners"/>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://oakstride.se/insikter-inget-leveransdatum-utan-beslutsagare"/>
+  </url>
+  <url>
+    <loc>https://oakstride.se/insikter-inget-leveransdatum-utan-beslutsagare</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oakstride.se/insights-no-delivery-date-without-decision-owners"/>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://oakstride.se/insikter-inget-leveransdatum-utan-beslutsagare"/>
+  </url>
 </urlset>
