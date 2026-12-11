@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+  <title>OakStride · Insikter</title>
+  <link>https://oakstride.se/insikter</link>
+  <description>Korta texter om AI, agenter och IT-styrning för ledningsgrupper.</description>
+  <language>sv-SE</language>
+  <atom:link href="https://oakstride.se/insikter.xml" rel="self" type="application/rss+xml"/>
+  <item>
+    <title>Inget leveransdatum förrän besluten bakom det har ägare</title>
+    <link>https://oakstride.se/insikter-inget-leveransdatum-utan-beslutsagare</link>
+    <guid isPermaLink="true">https://oakstride.se/insikter-inget-leveransdatum-utan-beslutsagare</guid>
+    <pubDate>Thu, 10 Dec 2026 12:00:00 +0000</pubDate>
+    <description>När ett förändringsprogram drar ut på tiden brukar styrgruppen be IT förklara sig. Ofta började förseningen någon annanstans, i en process som ingen kommit överens om eller hos en verksamhet som inte sagt när den är redo. Ett förändringsprogram ska inte få något leveransdatum förrän varje verksamhetsbeslut det hänger på har en namngiven ägare och ett eget slutdatum.</description>
+  </item>
+  <item>
+    <title>Bygg en liten AI-agent själv innan du skriver reglerna för dem</title>
+    <link>https://oakstride.se/insikter-bygg-en-ai-agent-forst</link>
+    <guid isPermaLink="true">https://oakstride.se/insikter-bygg-en-ai-agent-forst</guid>
+    <pubDate>Tue, 01 Dec 2026 12:00:00 +0000</pubDate>
+    <description>Jag räknar med att styrelser snart frågar sin CIO vem som svarar för det en AI-agent gör. Den CIO som har ägnat några veckor åt att bygga en liten agent, i en process som IT äger, kommer att ha ett bättre svar.</description>
+  </item>
+  <item>
+    <title>Innan en AI-agent går i drift, namnge den som kan stänga av den</title>
+    <link>https://oakstride.se/insikter-namnge-den-som-kan-stanga-av</link>
+    <guid isPermaLink="true">https://oakstride.se/insikter-namnge-den-som-kan-stanga-av</guid>
+    <pubDate>Tue, 01 Dec 2026 12:00:00 +0000</pubDate>
+    <description>När den första AI-agenten i ditt företag spårar ur, vem avgör då om den ska förbli avstängd? Ingen AI-agent bör nå produktion innan en namngiven ägare i verksamheten har mandat att stänga av den.</description>
+  </item>
+</channel>
+</rss>

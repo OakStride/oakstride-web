@@ -189,6 +189,14 @@ jobs:
         if: ${{ !cancelled() }}
         run: python3 prov/prov-en-i-sv.py
 
+      # RSS-flodena (bestallda av Consulting 2026-12-07) byggs UR listningssidorna.
+      # Utan den har kontrollen blir en ny artikel synlig pa sajten men inte i feeden,
+      # och LinkedIn-flodets steg 6 missar den tyst. Skriptet bygger om i minnet och
+      # faller om filen pa disk skiljer sig - kor bygg-rss.py och committa resultatet.
+      - name: RSS-floden i fas med listningssidorna
+        if: ${{ !cancelled() }}
+        run: python3 prov/bygg-rss.py --kontroll
+
       # En sida som saknar analytics-taggen far ingen samtyckesbanner heller - dar
       # skulle en framtida annonstagg kunna hamna utanfor grinden.
       - name: Alla sidor ska bara oak-analytics
