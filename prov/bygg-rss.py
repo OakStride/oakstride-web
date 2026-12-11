@@ -5,7 +5,8 @@ steg 6 laser feeden och har listningssidan som reserv.
 
 KALLAN ar listningssidan, inte en egen lista. Ordning och datum tas ur
 <h3><a href="/..."> och <time datetime> pa insikter.html / insights.html; titel och
-beskrivning ur artikelns egen <meta property="og:title"> och <meta name="description">.
+beskrivning ur artikelns egen <meta property="og:title"> och ingressen <p class="lead">
+(meta description om ingress saknas).
 Ingen andra lista att halla i synk - en artikel som syns pa listningssidan kommer med
 i feeden, och en artikel som tas bort dar forsvinner ur feeden.
 
@@ -100,14 +101,31 @@ class _Upptack(HTMLParser):
 
 
 class _Meta(HTMLParser):
+    """meta-taggar + texten i forsta <p class="lead"> (ingressen, inre taggar strippade)."""
+
     def __init__(self):
         super().__init__()
         self.meta = {}
+        self.lead = None
+        self._i_lead = False
+        self._lead = []
+
+    def handle_endtag(self, tag):
+        if tag == "p" and self._i_lead:
+            self._i_lead = False
+            self.lead = " ".join("".join(self._lead).split())
+
+    def handle_data(self, data):
+        if self._i_lead:
+            self._lead.append(data)
 
     def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "p" and self.lead is None and "lead" in (a.get("class") or "").split():
+            self._i_lead = True
+            return
         if tag != "meta":
             return
-        a = dict(attrs)
         nyckel = a.get("property") or a.get("name")
         if nyckel and "content" in a and nyckel not in self.meta:
             self.meta[nyckel] = a["content"]
@@ -145,7 +163,10 @@ def poster(flode):
         m = _Meta()
         m.feed(_las(fil))
         titel = m.meta.get("og:title")
-        beskr = m.meta.get("description")
+        # Bestallningen: description = INGRESSEN. Granskningsfynd PR #53: meta description
+        # ar en annan text (och bar ibland en byline). Ingressen anvands nar artikeln har
+        # en <p class="lead">; annars meta description, som ar artikelns egen sammanfattning.
+        beskr = m.lead or m.meta.get("description")
         if not titel or not beskr:
             raise Fel(f"{fil}: saknar og:title eller meta description.")
         # Klockan 12:00 UTC: samma kalenderdag i alla tidszoner fran -11 till +11.
