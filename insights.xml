@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+  <title>OakStride · Insights</title>
+  <link>https://oakstride.se/insights</link>
+  <description>Short pieces on AI, agents and IT governance for leadership teams.</description>
+  <language>en</language>
+  <atom:link href="https://oakstride.se/insights.xml" rel="self" type="application/rss+xml"/>
+  <item>
+    <title>No delivery date until the decisions behind it have owners</title>
+    <link>https://oakstride.se/insights-no-delivery-date-without-decision-owners</link>
+    <guid isPermaLink="true">https://oakstride.se/insights-no-delivery-date-without-decision-owners</guid>
+    <pubDate>Thu, 10 Dec 2026 12:00:00 +0000</pubDate>
+    <description>A transformation programme should get no delivery date until every business decision it depends on has a named owner and a deadline of its own. Fredrik Åsberg.</description>
+  </item>
+  <item>
+    <title>Build one small AI agent yourself before you write the rules for them</title>
+    <link>https://oakstride.se/insights-build-one-ai-agent-first</link>
+    <guid isPermaLink="true">https://oakstride.se/insights-build-one-ai-agent-first</guid>
+    <pubDate>Tue, 01 Dec 2026 12:00:00 +0000</pubDate>
+    <description>I expect boards to ask their CIOs soon who answers for what an AI agent does. A CIO who has spent a few weeks building one small agent, on a process IT owns, will give a better answer.</description>
+  </item>
+  <item>
+    <title>Before an AI agent goes live, name the person who can switch it off</title>
+    <link>https://oakstride.se/insights-name-who-can-switch-it-off</link>
+    <guid isPermaLink="true">https://oakstride.se/insights-name-who-can-switch-it-off</guid>
+    <pubDate>Tue, 01 Dec 2026 12:00:00 +0000</pubDate>
+    <description>No AI agent should reach production before a named business owner has the authority to switch it off. Fredrik Åsberg on the first rule of an agent operating model.</description>
+  </item>
+</channel>
+</rss>
