@@ -18,6 +18,7 @@ bygga om i minnet och jamfora byte for byte med filen pa disk.
 Kors fran reporoten.
 """
 import email.utils
+import glob
 import os
 import sys
 import tempfile
@@ -31,6 +32,7 @@ BAS = "https://oakstride.se"
 FLODEN = [
     {
         "lista": "insikter.html",
+        "prefix": "insikter-",
         "fil": "insikter.xml",
         "titel": "OakStride · Insikter",
         "lank": BAS + "/insikter",
@@ -39,6 +41,7 @@ FLODEN = [
     },
     {
         "lista": "insights.html",
+        "prefix": "insights-",
         "fil": "insights.xml",
         "titel": "OakStride · Insights",
         "lank": BAS + "/insights",
@@ -70,6 +73,32 @@ class _Lista(HTMLParser):
             self.i_h3 = False
 
 
+class Fel(Exception):
+    """Ett fel i ett flode. Fangas per flode i main() sa att ovriga floden anda provas."""
+
+
+class _Upptack(HTMLParser):
+    """Hittar <link rel="alternate" type="application/rss+xml" href> i <head> - inte i
+    kommentarer eller brodtext (granskningsfynd 5: tva losa delstrangar racker inte)."""
+
+    def __init__(self):
+        super().__init__()
+        self.i_head = False
+        self.hrefs = []
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "head":
+            self.i_head = True
+        elif tag == "link" and self.i_head and "alternate" in (a.get("rel") or "").split() \
+                and a.get("type") == "application/rss+xml":
+            self.hrefs.append(a.get("href"))
+
+    def handle_endtag(self, tag):
+        if tag == "head":
+            self.i_head = False
+
+
 class _Meta(HTMLParser):
     def __init__(self):
         super().__init__()
@@ -93,20 +122,32 @@ def poster(flode):
     p = _Lista()
     p.feed(_las(flode["lista"]))
     if not p.kort:
-        raise SystemExit(f"{flode['lista']}: inga artikelkort hittades - feeden vore tom.")
+        raise Fel(f"{flode['lista']}: inga artikelkort hittades - feeden vore tom.")
+    # Tystnadsgranskningens fynd 1+2: ett kort som parsern hoppar over (avvikande markup)
+    # eller en artikelfil som aldrig fatt ett kort skulle annars ge en kortare feed och
+    # gront CI. Korten maste tacka EXAKT de artikelfiler som finns pa disk.
+    filer = sorted(glob.glob(flode["prefix"] + "*.html"))
+    kortfiler = [h.lstrip("/") + ".html" for h, _ in p.kort]
+    if len(set(kortfiler)) != len(kortfiler):
+        raise Fel(f"{flode['lista']}: samma artikel har flera kort.")
+    if sorted(kortfiler) != filer:
+        saknas = sorted(set(filer) - set(kortfiler))
+        okanda = sorted(set(kortfiler) - set(filer))
+        raise Fel(f"{flode['lista']}: korten matchar inte artikelfilerna. "
+                  f"Artikelfil utan last kort: {saknas or '-'}. Kort utan artikelfil: {okanda or '-'}.")
     ut = []
     for href, datum in p.kort:
         fil = href.lstrip("/") + ".html"
         if not os.path.isfile(fil):
-            raise SystemExit(f"{flode['lista']}: kortet pekar pa {href} men {fil} finns inte.")
+            raise Fel(f"{flode['lista']}: kortet pekar pa {href} men {fil} finns inte.")
         if not datum:
-            raise SystemExit(f"{flode['lista']}: kortet {href} saknar <time datetime>.")
+            raise Fel(f"{flode['lista']}: kortet {href} saknar <time datetime>.")
         m = _Meta()
         m.feed(_las(fil))
         titel = m.meta.get("og:title")
         beskr = m.meta.get("description")
         if not titel or not beskr:
-            raise SystemExit(f"{fil}: saknar og:title eller meta description.")
+            raise Fel(f"{fil}: saknar og:title eller meta description.")
         # Klockan 12:00 UTC: samma kalenderdag i alla tidszoner fran -11 till +11.
         dt = datetime.strptime(datum, "%Y-%m-%d").replace(hour=12, tzinfo=timezone.utc)
         ut.append({"titel": titel, "lank": BAS + href, "datum": email.utils.format_datetime(dt),
@@ -142,9 +183,16 @@ def bygg(flode):
 def main():
     kontroll = "--kontroll" in sys.argv
     fel = 0
+    antal = {}
     for flode in FLODEN:
-        ny = bygg(flode)
+        try:
+            ny = bygg(flode)
+        except Fel as e:
+            print(f"::error file={flode['lista']}::{e}")
+            fel = 1
+            continue
         n = ny.count("<item>")
+        antal[flode["fil"]] = n
         if kontroll:
             if not os.path.isfile(flode["fil"]):
                 print(f"::error file={flode['fil']}::{flode['fil']} saknas. Kor: python3 prov/bygg-rss.py")
@@ -156,8 +204,9 @@ def main():
             else:
                 ET.fromstring(ny.encode("utf-8"))  # valformad XML, annars kraschar steget
                 print(f"ok  {flode['fil']} ({n} artiklar) = {flode['lista']}")
-            lista = _las(flode["lista"])
-            if f'href="/{flode["fil"]}"' not in lista or "application/rss+xml" not in lista:
+            u = _Upptack()
+            u.feed(_las(flode["lista"]))
+            if u.hrefs != ["/" + flode["fil"]]:
                 print(f"::error file={flode['lista']}::{flode['lista']} saknar <link rel=\"alternate\" "
                       f"type=\"application/rss+xml\" href=\"/{flode['fil']}\"> - feeden gar inte att upptacka.")
                 fel = 1
@@ -168,6 +217,10 @@ def main():
                 f.write(ny)
             os.replace(tmp, flode["fil"])
             print(f"skrev {flode['fil']} ({n} artiklar)")
+    # Paritet SV/EN (regel 2): en artikel som bara lagts in pa ena spraket.
+    if len(antal) == len(FLODEN) and len(set(antal.values())) != 1:
+        print(f"::error::Floden har olika antal artiklar: {antal} - SV/EN-speglingen har glidit isar.")
+        fel = 1
     sys.exit(fel)
 
 
