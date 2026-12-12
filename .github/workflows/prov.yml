@@ -189,6 +189,13 @@ jobs:
         if: ${{ !cancelled() }}
         run: python3 prov/prov-en-i-sv.py
 
+      # Delningsbilden (og:image/twitter:image) syns bara nar nagon delar lanken -
+      # en saknad fil larmade ingenstans fore 2026-12-12 (tystnadsgranskarens
+      # notering vid web#52). Skriptet bevisar med ett sjalvtest att felen fangas.
+      - name: Delningsbilder finns i repot
+        if: ${{ !cancelled() }}
+        run: python3 prov/prov-delningsbilder.py
+
       # En sida som saknar analytics-taggen far ingen samtyckesbanner heller - dar
       # skulle en framtida annonstagg kunna hamna utanfor grinden.
       - name: Alla sidor ska bara oak-analytics
