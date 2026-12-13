@@ -74,8 +74,12 @@ def granska(rot, undantag=None):
     fel = []
     # Ett undantag for en sida som inte langre finns ar en dod rad - larma, sa
     # att listan inte vaxer med undantag som ingen kan ifragasatta.
+    # Jamfor mot de sidor som faktiskt skannas (samma glob som nedan), inte mot
+    # disken: "sub/x.html" eller "Privacy.html" pa Windows finns pa disk men kan
+    # aldrig matcha en skannad sida (granskningsfynd web#55).
+    sidor = {os.path.basename(p) for p in glob.glob(os.path.join(rot, "*.html"))}
     for fil in sorted(undantag):
-        if not os.path.isfile(os.path.join(rot, fil)):
+        if fil not in sidor:
             fel.append((fil, "undantag-sida-saknas", "sidan star i UNDANTAG men finns inte i repot - stryk den ur listan"))
     n = 0
     for sokvag in sorted(glob.glob(os.path.join(rot, "*.html"))):
@@ -171,13 +175,22 @@ def sjalvtest():
         if any(k == "undantag-sida-saknas" and fil == "privacy.html" for fil, k, _ in fel):
             problem.append("sjalvtest: undantag for befintlig sida larmade felaktigt")
         os.remove(os.path.join(tmp, "privacy.html"))
+        os.makedirs(os.path.join(tmp, "sub"))
+        with open(os.path.join(tmp, "sub", "x.html"), "w", encoding="utf-8") as f:
+            f.write(OK_TAGGAR)
+        _, fel = granska(tmp, {"sub/x.html": "prov"})
+        if not any(k == "undantag-sida-saknas" and fil == "sub/x.html" for fil, k, _ in fel):
+            problem.append("sjalvtest: undantag for sida utanfor skanningen fangades inte")
         # data-property/data-name ar inte delningstaggar - ska inte raknas.
         with open(os.path.join(tmp, "data-attr.html"), "w", encoding="utf-8") as f:
             f.write(OK_TAGGAR + '<meta data-property="og:image" content="https://example.com/x.png">\n'
-                    '<meta data-name="twitter:image" content="">\n')
+                    '<meta data-name="twitter:image" content="">\n'
+                    '<meta data-x="1" property="og:image" content="https://oakstride.se/images/a.png">\n')
         n, fel = granska(tmp, {})
-        if n != 4 or any(fil == "data-attr.html" for fil, _, _ in fel):
-            problem.append(f"sjalvtest: data-attribut raknades som delningstagg (n={n}, fel={[f for f in fel if f[0] == 'data-attr.html']})")
+        # 5 = 4 riktiga + 1 riktig tagg efter ett data-attribut (ska raknas -> antal-fel 2 st og:image).
+        dfel = [(k, d) for fil, k, d in fel if fil == "data-attr.html"]
+        if n != 5 or dfel != [("antal", "2 st og:image - ska vara exakt 1")]:
+            problem.append(f"sjalvtest: data-attribut hanterades fel (n={n}, fel={dfel})")
         os.remove(os.path.join(tmp, "data-attr.html"))
     with tempfile.TemporaryDirectory() as tom:
         n, _ = granska(tom, {})
