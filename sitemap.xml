@@ -91,4 +91,14 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://oakstride.se/insights-no-delivery-date-without-decision-owners"/>
     <xhtml:link rel="alternate" hreflang="sv" href="https://oakstride.se/insikter-inget-leveransdatum-utan-beslutsagare"/>
   </url>
+  <url>
+    <loc>https://oakstride.se/insights-trust-on-the-leadership-agenda</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oakstride.se/insights-trust-on-the-leadership-agenda"/>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://oakstride.se/insikter-fortroende-pa-ledningsgruppens-agenda"/>
+  </url>
+  <url>
+    <loc>https://oakstride.se/insikter-fortroende-pa-ledningsgruppens-agenda</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oakstride.se/insights-trust-on-the-leadership-agenda"/>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://oakstride.se/insikter-fortroende-pa-ledningsgruppens-agenda"/>
+  </url>
 </urlset>
